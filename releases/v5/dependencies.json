@@ -9,7 +9,8 @@
   },
   "LIBERO": {
     "repository": "https://github.com/Lifelong-Robot-Learning/LIBERO.git",
-    "revision": "8f1084e3132a39270c3a13ebe37270a43ece2a01"
+    "revision": "8f1084e3132a39270c3a13ebe37270a43ece2a01",
+    "scope": "Reference checkout; actual simulator uses RPent fork recorded in docs/environment/roilab201_versions.json."
   },
   "LIBERO-PRO": {
     "repository": "https://github.com/RLinf/LIBERO-PRO.git",
@@ -17,6 +18,15 @@
   },
   "openpi": {
     "repository": "https://github.com/Physical-Intelligence/openpi",
-    "revision": "b8e1dd79f9c1a887e732fdea6b9fbba3e4486db0"
+    "revision": "b8e1dd79f9c1a887e732fdea6b9fbba3e4486db0",
+    "revision_scope": "Local working-copy marker, not an upstream reproducible checkout; many runtime files are untracked.",
+    "upstream_bootstrap_revision": "215abfb217dbac7d5f1273282331b9b1866c0479",
+    "upstream_bootstrap_validation": "Source availability checked; target A800 installation and baseline not yet run."
+  },
+  "installed_environment_snapshot": "docs/environment/roilab201_versions.json",
+  "verl_reference": {
+    "repository": "https://github.com/verl-project/verl.git",
+    "revision": "90b3f11fd7bf85ba4ab2ce7dbf8d7922bb145fd0",
+    "scope": "Reference source only; SimpleVLA RL integration is not implemented."
   }
 }

@@ -9,6 +9,20 @@ DualSys-VLA 使用视觉语言规划器调用冻结的机器人策略，通过�
 - **环境**：LIBERO、LIBERO-PRO；支持共享模型服务、并行环境、MP4 和逐回合轨迹。
 - **权重**：[Janechen525/dualsys-vla](https://huggingface.co/Janechen525/dualsys-vla)。
 
+## 双服务器协作
+
+| 服务器 | 配置 | 职责 |
+| --- | --- | --- |
+| `roilab201` | 6×RTX 3090 24 GB | 数据整理、全参 SFT、逐 epoch 验证与最佳权重发布 |
+| `agentic-vla` | 8×A800（容量和驱动待目标机确认） | RL infra、在线 rollout、GRPO 训练与评测 |
+
+**A800 接力入口：[环境配置 README](docs/environment/README.md) → [RL 实施与验收清单](docs/rl_handoff.md)。**
+包括实际环境版本、RPent 仿真依赖约束、官方 π0.5 与 v5 planner 下载、基线命令、GPU 起跑分工、
+多轮训练契约及奖励设计。当前 RL adapter 和训练入口待 A800 实现；不将现有评测服务视为在线 RL 系统。
+
+v5 HF 权重目前私有，使用固定 revision `3a0fad3b3449fc7de7f7e34c973c454fef4388da` 下载。
+代码经 GitHub 同步，模型经 HF 同步；原始轨迹、训练图像和视频保留在各服务器数据盘。
+
 ## 项目结构
 
 ```text
@@ -28,7 +42,8 @@ releases/v5/     v5 训练元数据、验证清单、指标和外部依赖版本
 
 运行依赖已经安装 LIBERO/PRO、MuJoCo、robosuite 和 SAM3 的 RPent 环境。
 OpenPI、vLLM、SFT 使用各自的 Python 环境，避免合并不兼容的依赖。
-具体版本见 [dependencies.json](releases/v5/dependencies.json)，训练 Python 依赖见
+实际安装版本和迁移步骤以 [环境 README](docs/environment/README.md) 为准；工作区参考源码记录见
+[dependencies.json](releases/v5/dependencies.json)，训练 Python 依赖见
 [requirements.txt](simplevla/sft/requirements.txt)。PyTorch、torchvision 需匹配目标 GPU 和 CUDA。
 
 仓库根目录的外部组件布局沿用训练工作区：

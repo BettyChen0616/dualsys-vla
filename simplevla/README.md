@@ -1,5 +1,8 @@
 # SimpleVLA
 
+- 新服务器先读 [环境配置与双服务器分工](../docs/environment/README.md)：roilab201 负责 SFT，agentic-vla（8×A800）负责 RL。
+- A800 的 RL infra 实施与验收见 [RL 接力说明](../docs/rl_handoff.md)。当前源码包含 harness/SFT/eval，RL 训练入口待实现。
+
 - [`harness/`](harness) 包含四工具协议、规划器、仿真运行时和单回合脚本。
 - [`eval/`](eval/README.md) 包含服务启动、LIBERO / LIBERO-PRO 清单、并行评测、汇总和并行度压测。
 - [`sft/`](sft/README.md) 包含 Qwen3.5-4B 全参微调、轨迹导出和逐 epoch LIBERO 验证。

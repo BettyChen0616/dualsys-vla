@@ -1,0 +1,216 @@
+{
+  "recorded_at_beijing": "2026-12-02T15:26:55.402100+08:00",
+  "server": "roilab201",
+  "gpu": "6 x RTX 3090 24 GB",
+  "driver": "535.274.02",
+  "scope": "Selected installed packages and VCS provenance; not a complete lockfile or an A800-validated environment.",
+  "environments": {
+    "rpent": {
+      "python": "3.11.16",
+      "packages": {
+        "torch": {
+          "version": "2.7.1"
+        },
+        "torchvision": {
+          "version": "0.22.1"
+        },
+        "transformers": {
+          "version": "4.57.6"
+        },
+        "accelerate": {
+          "version": "1.15.0"
+        },
+        "numpy": {
+          "version": "1.26.4"
+        },
+        "mujoco": {
+          "version": "3.3.0"
+        },
+        "robosuite": {
+          "version": "1.5.2"
+        },
+        "rlinf": {
+          "version": "0.4.0",
+          "source": "https://github.com/RLinf/RLinf.git",
+          "revision": "88f9867ff5b3004b482d6788a871081a43098620"
+        },
+        "rpent": {
+          "version": "0.0.0"
+        },
+        "rpent-libero": {
+          "version": "0.2.0",
+          "source": "https://github.com/RLinf/LIBERO.git",
+          "revision": "a8323074d93a09e32bd898630a70531b1f51bc77"
+        },
+        "rpent-liberopro": {
+          "version": "0.2.0",
+          "source": "https://github.com/RLinf/LIBERO-PRO.git",
+          "revision": "d1e11fb181b8544487d27742c0caa3a4d46452ad"
+        },
+        "rpent-openpi": {
+          "version": "0.2.2",
+          "source": "https://github.com/RLinf/openpi.git",
+          "revision": "a560f4dd8205b8423ecd4c8a0fabb5f54140b8a0"
+        },
+        "sam3": {
+          "version": "0.1.0",
+          "source": "https://github.com/RLinf/sam3.git",
+          "revision": "c1f6b1e83967c912f675d8975d437ccdc41e17d8"
+        },
+        "openpi-client": {
+          "version": "0.1.2"
+        },
+        "jax": {
+          "version": "0.5.3"
+        },
+        "jaxlib": {
+          "version": "0.5.3"
+        },
+        "flax": {
+          "version": "0.10.2"
+        },
+        "huggingface-hub": {
+          "version": "0.36.2"
+        },
+        "httpx": {
+          "version": "0.28.1"
+        },
+        "socksio": {
+          "version": "1.0.0"
+        },
+        "websockets": {
+          "version": "17.1"
+        },
+        "imageio-ffmpeg": {
+          "version": "0.6.0"
+        }
+      }
+    },
+    "planner_vllm": {
+      "python": "3.11.17",
+      "packages": {
+        "torch": {
+          "version": "2.13.0+cu129"
+        },
+        "torchvision": {
+          "version": "0.28.0+cu129"
+        },
+        "transformers": {
+          "version": "5.19.0"
+        },
+        "vllm": {
+          "version": "0.28.0+cu129"
+        },
+        "numpy": {
+          "version": "2.3.5"
+        },
+        "flashinfer-python": {
+          "version": "0.6.16.post3"
+        },
+        "huggingface-hub": {
+          "version": "1.33.0"
+        },
+        "httpx": {
+          "version": "0.28.1"
+        },
+        "socksio": {
+          "version": "1.0.0"
+        },
+        "websockets": {
+          "version": "17.2"
+        }
+      }
+    },
+    "openpi": {
+      "python": "3.11.14",
+      "packages": {
+        "torch": {
+          "version": "2.7.1"
+        },
+        "torchvision": {
+          "version": "0.22.1"
+        },
+        "transformers": {
+          "version": "4.53.2"
+        },
+        "numpy": {
+          "version": "1.26.4"
+        },
+        "mujoco": {
+          "version": "2.3.7"
+        },
+        "robosuite": {
+          "version": "1.4.1"
+        },
+        "openpi": {
+          "version": "0.1.0"
+        },
+        "openpi-client": {
+          "version": "0.1.0"
+        },
+        "jax": {
+          "version": "0.5.3"
+        },
+        "jaxlib": {
+          "version": "0.5.3"
+        },
+        "flax": {
+          "version": "0.10.2"
+        },
+        "flash-attn": {
+          "version": "2.8.3"
+        },
+        "huggingface-hub": {
+          "version": "0.32.3"
+        },
+        "websockets": {
+          "version": "15.0.1"
+        },
+        "imageio-ffmpeg": {
+          "version": "0.6.0"
+        }
+      }
+    },
+    "sft": {
+      "python": "3.11.17",
+      "packages": {
+        "torch": {
+          "version": "2.13.0+cu129"
+        },
+        "torchvision": {
+          "version": "0.28.0+cu129"
+        },
+        "transformers": {
+          "version": "5.19.0"
+        },
+        "vllm": {
+          "version": "0.28.0+cu129"
+        },
+        "accelerate": {
+          "version": "1.15.0"
+        },
+        "deepspeed": {
+          "version": "0.20.1"
+        },
+        "numpy": {
+          "version": "2.3.5"
+        },
+        "flashinfer-python": {
+          "version": "0.6.16.post3"
+        },
+        "huggingface-hub": {
+          "version": "1.33.0"
+        },
+        "httpx": {
+          "version": "0.28.1"
+        },
+        "socksio": {
+          "version": "1.0.0"
+        },
+        "websockets": {
+          "version": "17.2"
+        }
+      }
+    }
+  }
+}

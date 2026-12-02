@@ -1,0 +1,13 @@
+# roilab201 实际主要依赖；供 uv pip install --overrides 使用。
+# 这是关键依赖约束，不是完整传递依赖锁文件。
+torch==2.7.1
+torchvision==0.22.1
+transformers==4.57.6
+numpy==1.26.4
+mujoco==3.3.0
+robosuite==1.5.2
+rlinf @ git+https://github.com/RLinf/RLinf.git@88f9867ff5b3004b482d6788a871081a43098620
+rpent-libero @ git+https://github.com/RLinf/LIBERO.git@a8323074d93a09e32bd898630a70531b1f51bc77
+rpent-liberopro @ git+https://github.com/RLinf/LIBERO-PRO.git@d1e11fb181b8544487d27742c0caa3a4d46452ad
+rpent-openpi @ git+https://github.com/RLinf/openpi.git@a560f4dd8205b8423ecd4c8a0fabb5f54140b8a0
+sam3 @ git+https://github.com/RLinf/sam3.git@c1f6b1e83967c912f675d8975d437ccdc41e17d8
