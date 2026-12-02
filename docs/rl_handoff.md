@@ -2,6 +2,8 @@
 
 更新：2026-12-02（北京时间）。先按 [环境 README](environment/README.md) 建立可用的仿真和服务，再搭建下面的训练接口。本文中的 RL 模块和参数是实施建议，不是已经可启动的训练脚本；本次没有登录 A800 或启动远程训练。
 
+当前接力任务优先进行 [H1 数据合成与 SFT](data_sft_handoff.md)。本文保留 v5/H3 的 RL 设计起点；若后续使用 H1 新模型，必须同步切换输入、工具协议与预算，不直接混用两版契约。
+
 ## 目标与起点
 
 `roilab201` 负责 SFT，`agentic-vla` 负责 RL infra 和训练。初始策略为 HF `Janechen525/dualsys-vla` 的 v5 最佳 Qwen3.5-4B（epoch 10），固定 revision `3a0fad3b3449fc7de7f7e34c973c454fef4388da`。只训练 planner；官方 OpenPI `pi05_libero` 和 SAM3 冻结。

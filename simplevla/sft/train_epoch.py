@@ -51,7 +51,8 @@ def main():
         bf16=True,
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
-        deepspeed=str(ROOT / "VLN/LLaMA-Factory/examples/deepspeed/ds_z3_config.json"),
+        deepspeed=run.get("deepspeed_config") or str(
+            ROOT / "VLN/LLaMA-Factory/examples/deepspeed/ds_z3_config.json"),
         save_strategy="epoch",
         save_only_model=False,
         remove_unused_columns=False,

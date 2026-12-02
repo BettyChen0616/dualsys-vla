@@ -1,6 +1,7 @@
 # SimpleVLA
 
-- 新服务器先读 [环境配置与双服务器分工](../docs/environment/README.md)：roilab201 负责 SFT，agentic-vla（8×A800）负责 RL。
+- 当前 H1 使用 [`harness_v4/`](harness_v4/RUNNING.md) 框架：`--harness-version 4 --behavior-profile h1`，20 turn、短套件 400 / 长套件 600 step。
+- 新服务器接力数据合成和 SFT，先读 [接力操作指南](../docs/data_sft_handoff.md) 和 [环境配置](../docs/environment/README.md)。下方单回合命令保留为旧入口参考。
 - A800 的 RL infra 实施与验收见 [RL 接力说明](../docs/rl_handoff.md)。当前源码包含 harness/SFT/eval，RL 训练入口待实现。
 
 - [`harness/`](harness) 包含四工具协议、规划器、仿真运行时和单回合脚本。

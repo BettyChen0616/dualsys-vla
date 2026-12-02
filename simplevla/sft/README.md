@@ -2,6 +2,12 @@
 
 训练从本机原始 **Qwen3.5-4B** 初始化，更新语言主干、视觉塔和投影层。组织方式参考 [SimpleVLN SFT](../../code/SimpleVLN/sft/README.md)，使用独立的数据准备、训练和评测入口。训练复用 VLN 的 [DeepSpeed ZeRO-3 配置](../../VLN/LLaMA-Factory/examples/deepspeed/ds_z3_config.json)。本地 LLaMA-Factory 的依赖版本上限早于当前的 Qwen3.5 训练栈，因此训练入口使用支持 Qwen3.5 的 Transformers Trainer。
 
+## 当前 H1 与跨服务器接力
+
+当前 H1 使用框架 4、协议 1。SFT 逐 epoch 验证支持 `--harness-version 4 --behavior-profile h1`，默认 20 turn、400/600 step。新服务器使用 `--deepspeed-config simplevla/sft/configs/ds_z3.json` 可免去 VLN 目录依赖；旧实验不传该参数时仍使用原路径。
+
+本批 4000 条数据说明、A800 独立采集及 10 epochs + eval-160 命令见 [接力指南](../../docs/data_sft_handoff.md)。本轮验证清单显式使用 `releases/v5/libero160.tsv`（init 40–43），不要沿用下文历史默认清单。A800 从自己的原始轨迹和图像导出 JSONL。H1 训练行保留 `harness_version: 1`，框架 4 是验证运行器选项。以下章节保留历史数据策略，不能混为本轮采集配置。
+
 ## 导出训练数据
 
 11 月 28 日采集支持保留已完成轨迹后切换配置：旧调度器及其 worker 全部退出后，运行 `python -m simplevla.sft.collect_1128 --out /mnt/disk1/cs25-chenjy/data/1128_harness_v3_sft_800 --revision ordinary-external-limits --long-max-steps 600 --external-limits`。续跑清单、源码快照及运行配置保存在 `revisions/<revision>/`，轨迹仍在原 `qwen/libero/` 下；所有有效旧结果（包含任务失败）都会跳过，不重新采样。完成后仍等待用户筛选，不自动启动 SFT。

@@ -1,127 +1,70 @@
 # DualSys-VLA
 
-DualSys-VLA 使用视觉语言规划器调用冻结的机器人策略，通过工具反馈和短期记忆完成任务分解、执行与恢复。
-仓库名为 `dualsys-vla`，Python 包名保留 `simplevla`。
+DualSys-VLA 使用视觉语言规划器调用冻结的机器人策略，通过图像、工具反馈和短期记忆完成操作与恢复。仓库名为 `dualsys-vla`，Python 包名保留 `simplevla`。
 
-- **规划器**：Qwen3.5-4B，全参数 SFT；也支持兼容 OpenAI Chat Completions 的服务和已配置的 Codex CLI。
-- **机器人策略**：官方 OpenPI `pi05_libero`，训练 planner 时保持冻结。
-- **工具**：`sam`、`move_to`（支持夹爪开合）、`vla`（指令与执行时长）、`stop`。
-- **环境**：LIBERO、LIBERO-PRO；支持共享模型服务、并行环境、MP4 和逐回合轨迹。
-- **权重**：[Janechen525/dualsys-vla](https://huggingface.co/Janechen525/dualsys-vla)。
+**新服务器接力：[数据合成与 SFT 操作指南](docs/data_sft_handoff.md)**。先按 [环境 README](docs/environment/README.md) 安装 RPent、官方 OpenPI、planner-vLLM 和 SFT 四个独立环境，再安装固定版本 X-Harness。A800 另建清单独立采集并做 SFT，不接管本机 4000 条任务；本文档说明当前本批数据的构成与契约。目标服务器本轮负责数据合成和 SFT，RL 开发另见 [历史 RL 接力方案](docs/rl_handoff.md)。
 
-## 双服务器协作
+## 当前版本：H1 行为，新代码框架
 
-| 服务器 | 配置 | 职责 |
-| --- | --- | --- |
-| `roilab201` | 6×RTX 3090 24 GB | 数据整理、全参 SFT、逐 epoch 验证与最佳权重发布 |
-| `agentic-vla` | 8×A800（容量和驱动待目标机确认） | RL infra、在线 rollout、GRPO 训练与评测 |
+- 入口：`simplevla/harness_v4/`，显式使用 `--harness-version 4 --behavior-profile h1`。**框架版本 4 不等于 H4 策略协议。**
+- Teacher：Qwen3.8-27B，temperature=0、thinking 关闭；SFT 底座：**原始 Qwen3.5-4B，全参数训练**。
+- 冻结 VLA：官方 OpenPI `pi05_libero`。工具仍为 `sam`、`move_to`、`vla(instruction, duration_s)`、`stop`；H1 使用秒制参数，H4 profile 才使用 `step`。
+- Memory：最新计划、最近 3 轮决策/精简回执、最多 3 组 front/wrist 图像。当前发布没有实施输入删节。
+- 默认预算：20 turn；Spatial/Object/Goal 400 step；LIBERO-10/90 600 step；600 秒墙钟上限。H1 到限额直接截断，不额外追加末尾决策。
+- 主指标：`success_at_stop`；`ever_success` 单独记录，环境成功标签不进入 planner 输入。
 
-**A800 接力入口：[环境配置 README](docs/environment/README.md) → [RL 实施与验收清单](docs/rl_handoff.md)。**
-包括实际环境版本、RPent 仿真依赖约束、官方 π0.5 与 v5 planner 下载、基线命令、GPU 起跑分工、
-多轮训练契约及奖励设计。当前 RL adapter 和训练入口待 A800 实现；不将现有评测服务视为在线 RL 系统。
-
-v5 HF 权重目前私有，使用固定 revision `3a0fad3b3449fc7de7f7e34c973c454fef4388da` 下载。
-代码经 GitHub 同步，模型经 HF 同步；原始轨迹、训练图像和视频保留在各服务器数据盘。
-
-## 项目结构
+代码组织：
 
 ```text
 simplevla/
-  harness/       工具协议、规划器、仿真运行时和单回合 rollout
-  eval/          服务编排、并行评测、固定清单、指标汇总
-  sft/           轨迹准备、全参 SFT、每 epoch 自动评测
-releases/v5/     v5 训练元数据、验证清单、指标和外部依赖版本
+  harness/        H1–H3 协议和共享执行器
+  harness_v4/     X-Harness full_online 框架；当前默认 H1，兼容旧 H4
+  eval/           模型服务、固定清单、并行环境、视频与汇总
+  sft/            轨迹导出、Qwen3.5-4B 全参训练、逐 epoch 评测
+releases/
+  v5/             历史 SFT 最佳模型的元数据和固定验证清单
 ```
 
-本仓库上传源码与实验汇总；训练图像、原始轨迹、日志、模型大文件及优化器状态单独存储。
+## 当前 4000 条采集数据
 
-## 环境与外部组件
+roilab201 本批计划覆盖 LIBERO 130 个任务，每任务 30–31 个不同初始状态，共 4000 条尝试：Spatial/Object/Goal/LIBERO-10 各 310 条，LIBERO-90 为 2760 条。排除评测 init 40–43，保留全部成败结果；4000 条尝试不等于 4000 条 SFT 成功样本。
 
-当前代码快照来自训练服务器，保留部分服务器路径默认值和历史采集脚本。迁移到新服务器时，
-应通过 CLI 指定 Python 环境、模型、数据及输出路径；历史脚本的固定路径需要按新目录调整。
+每条保存原始教师决策、当轮可见上下文/双视角图像、工具参数与回执、视频、停止结果和统计。基础导出仅接收在成功状态下正确 stop 的完整轨迹，并按状态哈希去重、排除验证和任务级测试保留集。细节见 [本批数据说明](docs/data_sft_handoff.md)。
 
-运行依赖已经安装 LIBERO/PRO、MuJoCo、robosuite 和 SAM3 的 RPent 环境。
-OpenPI、vLLM、SFT 使用各自的 Python 环境，避免合并不兼容的依赖。
-实际安装版本和迁移步骤以 [环境 README](docs/environment/README.md) 为准；工作区参考源码记录见
-[dependencies.json](releases/v5/dependencies.json)，训练 Python 依赖见
-[requirements.txt](simplevla/sft/requirements.txt)。PyTorch、torchvision 需匹配目标 GPU 和 CUDA。
+本机已使用 8 个环境，Qwen27 放 GPU 1–4，SAM/π0.5/EGL 共用 GPU 5。A800 使用自己的采集清单、GPU 分工和输出目录；本批原始清单、状态哈希、轨迹与指标没有随本次代码更新上传 GitHub。
 
-仓库根目录的外部组件布局沿用训练工作区：
+## 在新服务器运行
 
-```text
-rpent/              RPent checkout，包含 rpent/ Python 包和 robots/ 入口
-VLN/                VLN checkout，包含 LLaMA-Factory/examples/deepspeed/ds_z3_config.json
-code/LIBERO/        可选的 LIBERO 资产位置
-LIBERO-PRO/         可选的 LIBERO-PRO 资产位置
-```
-
-这些组件及各自权重不包含在此仓库。设置好 RPent 环境后，从仓库根目录运行：
+完成环境变量和模型服务配置后，将 `A800_MANIFEST` 指向目标机独立清单，`A800_COLLECTION` 指向新输出目录，从仓库根目录执行：
 
 ```bash
-export PYTHONPATH="$PWD/rpent${PYTHONPATH:+:$PYTHONPATH}"
-export MUJOCO_GL=egl
-hf download Janechen525/dualsys-vla --local-dir ./checkpoints/v5
+"$RPENT_PY" -m simplevla.eval.evaluate \
+  --dataset libero --manifest "$A800_MANIFEST" \
+  --policy harness --harness-version 4 --behavior-profile h1 --model qwen3.8-27b \
+  --parallel 8 --render-gpus 5 \
+  --max-turns 20 --max-steps 400 --long-max-steps 600 \
+  --episode-seconds 600 --record-video \
+  --out "$A800_COLLECTION/rollout"
 ```
 
-## 启动服务并推理
+同一输出目录下，已存在的有效结果（成功或失败）自动跳过；基础设施错误单列重试。保留 `manifest.tsv`、`run.json`、逐 episode 的轨迹/图像/视频/统计，汇总为 `summary.json` 和 `episodes.jsonl`。
 
-使用 RPent 的 Python 启动共享服务，替换下面三个本机路径：
+SFT 从 A800 自己采集的成功轨迹导出 JSONL，生成目标机的绝对图像路径。使用 `--harness-version 4 --behavior-profile h1`，**10 epochs，每个 epoch 结束评测同一 160 个 init 40–43 cell**。完整命令、数据筛选与恢复规则见 [SFT 接力指南](docs/data_sft_handoff.md#5-成功轨迹到-sft-数据)。
+
+## 历史 v5 模型
+
+[Janechen525/dualsys-vla](https://huggingface.co/Janechen525/dualsys-vla) 保存 v5 最佳 Qwen3.5-4B SFT 权重，固定 revision：`3a0fad3b3449fc7de7f7e34c973c454fef4388da`。历史 v5 使用 H3 与普通末尾判断机会，复现时显式用 `--harness-version 3 --external-limits`；不能把它和本轮 H1 混用。此前已经发布的模型元数据和验证清单仍保留在 `releases/v5/`，本次没有更新 HF 权重。
+
+## 验证与参考
 
 ```bash
-python -m simplevla.eval.serve --strategy harness \
-  --qwen-checkpoint "$PWD/checkpoints/v5" --model dualsys-vla \
-  --vllm-python /path/to/vllm-env/bin/python \
-  --openpi-root /path/to/openpi --pi-checkpoint /path/to/pi05_libero \
-  --qwen-gpus 0 --sam-gpu 4 --pi-gpus 5 --max-num-seqs 16 \
-  --logs "$PWD/logs/services-v5"
+PYTHONDONTWRITEBYTECODE=1 "$RPENT_PY" -m pytest -q -p no:cacheprovider \
+  simplevla/harness_v4/tests simplevla/eval/test_contract.py \
+  simplevla/eval/test_after_sft.py simplevla/sft/test_run.py
 ```
 
-在另一终端使用同一 RPent 环境执行单个任务：
+- [H1 执行与工具约定](simplevla/harness_v4/RUNNING.md)
+- [并行评测与 CaPtain 契约](simplevla/eval/README.md)
+- [SFT 数据与训练](simplevla/sft/README.md)
 
-```bash
-python -m simplevla.harness.rollout \
-  --planner chat --model dualsys-vla --planner-url http://127.0.0.1:8000/v1 \
-  --benchmark libero --suite libero_spatial --task 0 --init-id 0 \
-  --harness-version 3 --external-limits --max-turns 20 --max-steps 400 \
-  --episode-seconds 600 --record-video --out "$PWD/logs/rollout-demo"
-```
-
-`sam` 返回候选位置；`move_to` 和 `vla` 执行后，规划器依据新图像与工具反馈判断进度。
-环境成功标签仅用于后台评分，不提供给规划器。v3 在控制步或常规 turn 达到上限时，
-最多保留一次普通只读决策机会；不会向模型注入“最后机会”提示。
-
-## v5 发布记录
-
-v5 在 708 条轨迹、5,546 个监督回合上训练 Qwen3.5-4B，全参更新，10 epochs，
-6×RTX 3090，BF16、DeepSpeed ZeRO-3，有效 batch 18，初始学习率 `1e-5`。
-训练集保留原始 teacher 决策与上下文，包括 704 条原生成功轨迹及 4 条历史 stop 修复轨迹。
-最佳 checkpoint 为 **epoch 10 / global step 3090**，按每轮固定 LIBERO-160 验证选择。
-
-| 评测 | Episodes | 严格成功率 | 最终环境成功率 |
-| --- | ---: | ---: | ---: |
-| LIBERO，4 套件，init 40–43 | 160 | 48.75%（78/160） | 见逐回合实验产物 |
-| LIBERO-PRO Pos+Task，8-cell | 800 | 16.375%（131/800） | 19.00%（152/800） |
-| LIBERO-PRO Pos+Task，6-cell，排除 LIBERO-10 | 600 | 20.833%（125/600） | 23.833%（143/600） |
-
-严格成功要求在环境成功状态下调用 `stop()`；最终环境成功率不要求 stop。
-PRO 采用 CaPtain 固定的 800 个起点，包括预设的 5 个替换状态，但使用 SimpleVLA 的工具与预算，
-不能视为对 CaPtain agent 的逐项复现。v5 预算为常规 20 turn、短任务 400 / 长任务 600 控制步、600 秒。
-
-原始汇总见 [evaluation.json](releases/v5/evaluation.json)，训练说明见
-[training_metadata.json](releases/v5/training_metadata.json)。训练数据本身未随权重发布。
-
-## 训练、评测与检查
-
-- [SFT 说明](simplevla/sft/README.md)：全参训练和逐 epoch 自动评测。
-- [评测说明](simplevla/eval/README.md)：并行服务、CaPtain PRO 800 清单和接续评测。
-- [Harness 说明](simplevla/README.md)：单回合入口和策略后端。
-
-v5 的实际验证清单是 `releases/v5/libero160.tsv`；不要将历史默认清单视为本次实验划分。
-纯 CPU 回归检查：
-
-```bash
-python -m unittest discover -s simplevla -p 'test_*.py' -q
-```
-
-本仓库复用 RPent、VLN、LIBERO/PRO 与 OpenPI，外部组件遵循各自许可。
-发布的 Qwen 衍生权重在 HF 仓库保留底座 Apache-2.0 许可；本代码快照未另行指定开源许可。
+本次仅同步源码、训练所需配置和文档；模型权重、训练图像、视频和运行日志单独存储。外部组件遵循各自许可；X-Harness 派生代码标注来源并遵循上游 Apache-2.0。

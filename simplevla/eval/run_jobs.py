@@ -57,8 +57,10 @@ def run_cell(cell, args, slots):
         for attempt in range(next_id, next_id + args.retry_infra + 1):
             out = args.out / cell.key / f"attempt-{attempt:06d}"
             out.parent.mkdir(parents=True, exist_ok=True)
+            module = ("simplevla.harness_v4.rollout" if getattr(args, "harness_version", 1) == 4
+                      else "simplevla.harness.rollout")
             command = [
-                sys.executable, "-m", "simplevla.harness.rollout", "--strategy", args.strategy,
+                sys.executable, "-m", module, "--strategy", args.strategy,
                 "--benchmark", cell.benchmark, "--suite", cell.suite, "--task", str(cell.task_id),
                 "--init-id", str(cell.init_id), "--seed", str(cell.seed), "--model", args.model,
                 "--planner-url", args.planner_url, "--sam-url", args.sam_url,
@@ -77,6 +79,8 @@ def run_cell(cell, args, slots):
                 command.append("--external-limits")
             if getattr(args, "harness_version", 1) != 1:
                 command.extend(("--harness-version", str(args.harness_version)))
+            if getattr(args, "harness_version", 1) == 4:
+                command.extend(("--behavior-profile", getattr(args, "behavior_profile", None) or "h1"))
             if getattr(args, "planner", "chat") != "chat":
                 command.extend(("--planner", args.planner))
             if getattr(args, "reasoning_effort", None):
@@ -244,8 +248,10 @@ def add_run_options(parser):
     parser.add_argument("--policy", "--strategy", dest="strategy",
                         choices=("pi05", "harness"), required=True)
     parser.add_argument("--model", help="served vLLM model ID for harness evaluation")
+    parser.add_argument("--behavior-profile", choices=("h1", "h4"),
+                        help="framework v4 behavior; default h1 (H1 controllers and planner contract)")
     parser.add_argument("--planner", choices=("chat", "codex"), default="chat")
-    parser.add_argument("--harness-version", type=int, choices=(1, 2, 3), default=1)
+    parser.add_argument("--harness-version", type=int, choices=(1, 2, 3, 4), default=1)
     parser.add_argument("--reasoning-effort", choices=("low", "medium", "high", "xhigh"))
     parser.add_argument("--planner-url", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--sam-url", default="http://127.0.0.1:8114")
@@ -259,10 +265,11 @@ def add_run_options(parser):
     parser.add_argument("--retry-infra", type=int, default=1)
     parser.add_argument("--initial-state-bank", type=Path,
                         help="verified CaPtain PRO frozen-state directory")
-    parser.add_argument("--max-turns", type=int, default=30)
+    parser.add_argument("--max-turns", type=int,
+                        help="default: framework v4 20, legacy harnesses 30")
     parser.add_argument("--max-steps", type=int, default=400)
     parser.add_argument("--long-max-steps", type=int,
-                        help="override the limit for libero_10, libero_90 and PRO libero_10 slices")
+                        help="limit for libero_10, libero_90 and PRO libero_10 slices; framework v4 default 600")
     termination = parser.add_mutually_exclusive_group()
     termination.add_argument("--final-step-check", action="store_true",
                         help="allow one read-only final decision after the control-step limit")
@@ -274,6 +281,19 @@ def add_run_options(parser):
 
 
 def validate_run_options(args):
+    framework_v4 = getattr(args, "harness_version", 1) == 4
+    if args.max_turns is None:
+        args.max_turns = 20 if framework_v4 else 30
+    if framework_v4:
+        if args.strategy != "harness" or getattr(args, "final_step_check", False):
+            raise ValueError("Framework v4 requires harness; prompted final checks are unsupported")
+        args.behavior_profile = getattr(args, "behavior_profile", None) or "h1"
+        if getattr(args, "long_max_steps", None) is None:
+            args.long_max_steps = 600
+        if args.behavior_profile == "h4":
+            args.external_limits = True
+    elif getattr(args, "behavior_profile", None) is not None:
+        raise ValueError("--behavior-profile requires --harness-version 4")
     if args.model is None:
         if args.strategy == "harness":
             args.model = "gpt-6.2-sol" if getattr(args, "planner", "chat") == "codex" else "qwen3.8-27b"
@@ -305,6 +325,9 @@ def run_manifest(args, cells, manifest):
             "episode_seconds",
         )
         config = {key: getattr(args, key) for key in keys}
+        if getattr(args, "harness_version", 1) == 4:
+            # Never resume an old H4 directory under the new default H1 behavior.
+            config["behavior_profile"] = getattr(args, "behavior_profile", None) or "h1"
         for key, default in (("planner", "chat"), ("harness_version", 1), ("reasoning_effort", None),
                              ("long_max_steps", None), ("final_step_check", False),
                              ("external_limits", False)):

@@ -48,6 +48,8 @@ def main(argv=None):
             print(f"omitted: {item}", file=sys.stderr)
         print(json.dumps({
             "dataset": args.dataset, "policy": args.strategy, "model": args.model,
+            **({"framework_version": 4, "behavior_profile": args.behavior_profile}
+               if args.harness_version == 4 else {}),
             "vla_backend": args.vla_backend, "planned": len(cells), "omitted": len(skipped),
             "by_suite": dict(Counter(cell.suite for cell in cells)),
             "out": str(args.out), "dry_run": args.dry_run,
