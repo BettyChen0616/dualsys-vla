@@ -1,0 +1,2210 @@
+{
+  "selected_epoch": 10,
+  "selected_step": 3090,
+  "selection_metric": "LIBERO 160 strict success rate (success_at_stop)",
+  "validation_init_ids": [
+    40,
+    41,
+    42,
+    43
+  ],
+  "environment_seed": 0,
+  "epochs": [
+    {
+      "epoch": 1,
+      "step": 309,
+      "train_loss": 0.3079,
+      "successes": 49,
+      "episodes": 160,
+      "strict_success_rate": 0.30625,
+      "mean_turns": 6.912,
+      "suite_successes": {
+        "libero_10": 5,
+        "libero_goal": 17,
+        "libero_object": 19,
+        "libero_spatial": 8
+      }
+    },
+    {
+      "epoch": 2,
+      "step": 618,
+      "train_loss": 0.1978,
+      "successes": 39,
+      "episodes": 160,
+      "strict_success_rate": 0.24375,
+      "mean_turns": 13.55,
+      "suite_successes": {
+        "libero_10": 3,
+        "libero_goal": 5,
+        "libero_object": 16,
+        "libero_spatial": 15
+      }
+    },
+    {
+      "epoch": 3,
+      "step": 927,
+      "train_loss": 0.1228,
+      "successes": 67,
+      "episodes": 160,
+      "strict_success_rate": 0.41875,
+      "mean_turns": 7.287,
+      "suite_successes": {
+        "libero_10": 7,
+        "libero_goal": 16,
+        "libero_object": 22,
+        "libero_spatial": 22
+      }
+    },
+    {
+      "epoch": 4,
+      "step": 1236,
+      "train_loss": 0.07892,
+      "successes": 71,
+      "episodes": 160,
+      "strict_success_rate": 0.44375,
+      "mean_turns": 9.2,
+      "suite_successes": {
+        "libero_10": 14,
+        "libero_goal": 11,
+        "libero_object": 26,
+        "libero_spatial": 20
+      }
+    },
+    {
+      "epoch": 5,
+      "step": 1545,
+      "train_loss": 0.04481,
+      "successes": 60,
+      "episodes": 160,
+      "strict_success_rate": 0.375,
+      "mean_turns": 8.875,
+      "suite_successes": {
+        "libero_10": 8,
+        "libero_goal": 14,
+        "libero_object": 20,
+        "libero_spatial": 18
+      }
+    },
+    {
+      "epoch": 6,
+      "step": 1854,
+      "train_loss": 0.0256,
+      "successes": 66,
+      "episodes": 160,
+      "strict_success_rate": 0.4125,
+      "mean_turns": 10.625,
+      "suite_successes": {
+        "libero_10": 7,
+        "libero_goal": 14,
+        "libero_object": 29,
+        "libero_spatial": 16
+      }
+    },
+    {
+      "epoch": 7,
+      "step": 2163,
+      "train_loss": 0.01341,
+      "successes": 58,
+      "episodes": 160,
+      "strict_success_rate": 0.3625,
+      "mean_turns": 9.856,
+      "suite_successes": {
+        "libero_10": 7,
+        "libero_goal": 10,
+        "libero_object": 25,
+        "libero_spatial": 16
+      }
+    },
+    {
+      "epoch": 8,
+      "step": 2472,
+      "train_loss": 0.007103,
+      "successes": 77,
+      "episodes": 160,
+      "strict_success_rate": 0.48125,
+      "mean_turns": 8.725,
+      "suite_successes": {
+        "libero_10": 7,
+        "libero_goal": 19,
+        "libero_object": 29,
+        "libero_spatial": 22
+      }
+    },
+    {
+      "epoch": 9,
+      "step": 2781,
+      "train_loss": 0.004192,
+      "successes": 77,
+      "episodes": 160,
+      "strict_success_rate": 0.48125,
+      "mean_turns": 8.806,
+      "suite_successes": {
+        "libero_10": 13,
+        "libero_goal": 17,
+        "libero_object": 27,
+        "libero_spatial": 20
+      }
+    },
+    {
+      "epoch": 10,
+      "step": 3090,
+      "train_loss": 0.003281,
+      "successes": 78,
+      "episodes": 160,
+      "strict_success_rate": 0.4875,
+      "mean_turns": 8.988,
+      "suite_successes": {
+        "libero_10": 13,
+        "libero_goal": 18,
+        "libero_object": 26,
+        "libero_spatial": 21
+      }
+    }
+  ],
+  "libero_pro_800": {
+    "planned": 800,
+    "valid": 800,
+    "successes": 131,
+    "infra_errors": 0,
+    "missing": 0,
+    "success_rate": 0.16375,
+    "ever_success": 174,
+    "host_final_observed": 800,
+    "host_final_successes": 152,
+    "host_final_success_rate": 0.19,
+    "outcomes": {
+      "success": 131,
+      "never_achieved": 237,
+      "premature_stop": 389,
+      "lost_after_success": 22,
+      "solved_at_timeout": 21
+    },
+    "mean_steps": 291.88,
+    "mean_episode_s": 118.82203125,
+    "distributions": {
+      "steps": {
+        "count": 800,
+        "mean": 291.88,
+        "p50": 271.5,
+        "p95": 600,
+        "max": 600
+      },
+      "turns": {
+        "count": 800,
+        "mean": 10.779,
+        "p50": 9.0,
+        "p95": 21,
+        "max": 21
+      },
+      "elapsed_s": {
+        "count": 800,
+        "mean": 118.822,
+        "p50": 109.769,
+        "p95": 221.224,
+        "max": 264.969
+      },
+      "worker_wall_s": {
+        "count": 800,
+        "mean": 128.467,
+        "p50": 119.2145,
+        "p95": 231.916,
+        "max": 274.664
+      },
+      "simulated_s": {
+        "count": 800,
+        "mean": 14.594,
+        "p50": 13.575,
+        "p95": 30.0,
+        "max": 30.0
+      },
+      "planner_elapsed_s": {
+        "count": 800,
+        "mean": 48.145,
+        "p50": 41.3285,
+        "p95": 97.62,
+        "max": 134.068
+      },
+      "protocol_errors": {
+        "count": 800,
+        "mean": 0.006,
+        "p50": 0.0,
+        "p95": 0,
+        "max": 4
+      }
+    },
+    "tool_call_totals": {
+      "move_to": 2192,
+      "sam": 2572,
+      "stop": 534,
+      "vla": 3055
+    },
+    "tool_call_share": {
+      "move_to": 0.2624206871782593,
+      "sam": 0.30791332455405246,
+      "stop": 0.06392912725966718,
+      "vla": 0.36573686100802105
+    },
+    "tool_calls_per_episode": {
+      "move_to": {
+        "0": 84,
+        "1": 261,
+        "2": 130,
+        "3": 90,
+        "4": 86,
+        "5": 53,
+        "6": 40,
+        "7": 20,
+        "8": 11,
+        "9": 8,
+        "10": 3,
+        "11": 1,
+        "13": 1,
+        "14": 1,
+        "15": 2,
+        "16": 1,
+        "17": 6,
+        "18": 2
+      },
+      "sam": {
+        "1": 275,
+        "2": 190,
+        "3": 118,
+        "4": 61,
+        "5": 48,
+        "6": 31,
+        "7": 21,
+        "8": 10,
+        "9": 9,
+        "10": 8,
+        "11": 2,
+        "12": 3,
+        "13": 1,
+        "14": 2,
+        "17": 2,
+        "18": 4,
+        "20": 15
+      },
+      "stop": {
+        "0": 266,
+        "1": 534
+      },
+      "vla": {
+        "0": 21,
+        "1": 67,
+        "2": 214,
+        "3": 122,
+        "4": 112,
+        "5": 79,
+        "6": 67,
+        "7": 49,
+        "8": 35,
+        "9": 21,
+        "10": 9,
+        "11": 2,
+        "12": 1,
+        "13": 1
+      }
+    },
+    "by_suite": {
+      "libero-pro/libero_10_swap": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 3,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.03,
+        "ever_success": 8,
+        "host_final_observed": 100,
+        "host_final_successes": 3,
+        "host_final_success_rate": 0.03,
+        "outcomes": {
+          "never_achieved": 34,
+          "premature_stop": 58,
+          "success": 3,
+          "lost_after_success": 5
+        },
+        "mean_steps": 398.53,
+        "mean_episode_s": 157.14778,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 398.53,
+            "p50": 360.0,
+            "p95": 600,
+            "max": 600
+          },
+          "turns": {
+            "count": 100,
+            "mean": 12.41,
+            "p50": 11.5,
+            "p95": 21,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 157.148,
+            "p50": 150.2605,
+            "p95": 244.503,
+            "max": 257.393
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 167.249,
+            "p50": 160.55700000000002,
+            "p95": 254.625,
+            "max": 267.742
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 19.927,
+            "p50": 18.0,
+            "p95": 30.0,
+            "max": 30.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 57.654,
+            "p50": 53.4195,
+            "p95": 105.196,
+            "max": 134.068
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 264,
+          "sam": 325,
+          "stop": 64,
+          "vla": 552
+        },
+        "tool_call_share": {
+          "move_to": 0.21908713692946058,
+          "sam": 0.2697095435684647,
+          "stop": 0.053112033195020746,
+          "vla": 0.4580912863070539
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 19,
+            "1": 20,
+            "2": 25,
+            "3": 8,
+            "4": 8,
+            "5": 7,
+            "6": 5,
+            "7": 2,
+            "8": 2,
+            "9": 2,
+            "10": 1,
+            "15": 1
+          },
+          "sam": {
+            "1": 20,
+            "2": 23,
+            "3": 25,
+            "4": 9,
+            "5": 10,
+            "6": 4,
+            "7": 3,
+            "8": 2,
+            "9": 3,
+            "10": 1
+          },
+          "stop": {
+            "0": 36,
+            "1": 64
+          },
+          "vla": {
+            "2": 11,
+            "3": 9,
+            "4": 22,
+            "5": 13,
+            "6": 13,
+            "7": 8,
+            "8": 8,
+            "9": 10,
+            "10": 4,
+            "11": 2
+          }
+        }
+      },
+      "libero-pro/libero_10_task": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 3,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.03,
+        "ever_success": 6,
+        "host_final_observed": 100,
+        "host_final_successes": 6,
+        "host_final_success_rate": 0.06,
+        "outcomes": {
+          "premature_stop": 57,
+          "never_achieved": 37,
+          "solved_at_timeout": 3,
+          "success": 3
+        },
+        "mean_steps": 427.48,
+        "mean_episode_s": 167.59521,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 427.48,
+            "p50": 433.0,
+            "p95": 600,
+            "max": 600
+          },
+          "turns": {
+            "count": 100,
+            "mean": 14.26,
+            "p50": 14.0,
+            "p95": 21,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 167.595,
+            "p50": 168.54,
+            "p95": 252.4,
+            "max": 264.969
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 177.675,
+            "p50": 178.72,
+            "p95": 263.39,
+            "max": 274.664
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 21.374,
+            "p50": 21.65,
+            "p95": 30.0,
+            "max": 30.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 63.744,
+            "p50": 63.3955,
+            "p95": 105.524,
+            "max": 120.096
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 280,
+          "sam": 482,
+          "stop": 60,
+          "vla": 564
+        },
+        "tool_call_share": {
+          "move_to": 0.20202020202020202,
+          "sam": 0.3477633477633478,
+          "stop": 0.04329004329004329,
+          "vla": 0.4069264069264069
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 17,
+            "1": 27,
+            "2": 14,
+            "3": 9,
+            "4": 7,
+            "5": 9,
+            "6": 10,
+            "7": 1,
+            "8": 2,
+            "9": 2,
+            "10": 1,
+            "14": 1
+          },
+          "sam": {
+            "1": 16,
+            "2": 6,
+            "3": 18,
+            "4": 13,
+            "5": 11,
+            "6": 9,
+            "7": 10,
+            "8": 2,
+            "9": 5,
+            "10": 6,
+            "11": 2,
+            "12": 1,
+            "14": 1
+          },
+          "stop": {
+            "0": 40,
+            "1": 60
+          },
+          "vla": {
+            "1": 3,
+            "2": 4,
+            "3": 10,
+            "4": 20,
+            "5": 15,
+            "6": 12,
+            "7": 12,
+            "8": 14,
+            "9": 5,
+            "10": 3,
+            "12": 1,
+            "13": 1
+          }
+        }
+      },
+      "libero-pro/libero_goal_swap": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 17,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.17,
+        "ever_success": 20,
+        "host_final_observed": 100,
+        "host_final_successes": 18,
+        "host_final_success_rate": 0.18,
+        "outcomes": {
+          "premature_stop": 43,
+          "never_achieved": 37,
+          "success": 17,
+          "solved_at_timeout": 1,
+          "lost_after_success": 2
+        },
+        "mean_steps": 273.74,
+        "mean_episode_s": 106.40748,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 273.74,
+            "p50": 267.5,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 8.82,
+            "p50": 7.0,
+            "p95": 17,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 106.407,
+            "p50": 104.4145,
+            "p95": 183.186,
+            "max": 192.876
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 115.507,
+            "p50": 113.3555,
+            "p95": 192.684,
+            "max": 202.795
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 13.687,
+            "p50": 13.375,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 36.603,
+            "p50": 30.107,
+            "p95": 70.405,
+            "max": 107.527
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 161,
+          "sam": 231,
+          "stop": 62,
+          "vla": 390
+        },
+        "tool_call_share": {
+          "move_to": 0.19075829383886256,
+          "sam": 0.273696682464455,
+          "stop": 0.07345971563981042,
+          "vla": 0.46208530805687204
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 20,
+            "1": 46,
+            "2": 17,
+            "3": 5,
+            "4": 2,
+            "5": 4,
+            "6": 4,
+            "7": 2
+          },
+          "sam": {
+            "1": 55,
+            "2": 16,
+            "3": 17,
+            "4": 2,
+            "5": 3,
+            "6": 2,
+            "7": 1,
+            "8": 2,
+            "17": 1,
+            "18": 1
+          },
+          "stop": {
+            "0": 38,
+            "1": 62
+          },
+          "vla": {
+            "0": 1,
+            "1": 17,
+            "2": 16,
+            "3": 16,
+            "4": 14,
+            "5": 7,
+            "6": 10,
+            "7": 12,
+            "8": 5,
+            "9": 2
+          }
+        }
+      },
+      "libero-pro/libero_goal_task": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 3,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.03,
+        "ever_success": 15,
+        "host_final_observed": 100,
+        "host_final_successes": 4,
+        "host_final_success_rate": 0.04,
+        "outcomes": {
+          "premature_stop": 41,
+          "never_achieved": 44,
+          "lost_after_success": 11,
+          "solved_at_timeout": 1,
+          "success": 3
+        },
+        "mean_steps": 286.81,
+        "mean_episode_s": 118.29277,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 286.81,
+            "p50": 329.0,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 11.65,
+            "p50": 11.0,
+            "p95": 21,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 118.293,
+            "p50": 119.20150000000001,
+            "p95": 187.868,
+            "max": 207.902
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 127.283,
+            "p50": 128.3795,
+            "p95": 198.93,
+            "max": 216.871
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 14.341,
+            "p50": 16.450000000000003,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 47.477,
+            "p50": 43.8915,
+            "p95": 90.044,
+            "max": 104.369
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0.01,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 1
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 183,
+          "sam": 490,
+          "stop": 51,
+          "vla": 391
+        },
+        "tool_call_share": {
+          "move_to": 0.16412556053811658,
+          "sam": 0.43946188340807174,
+          "stop": 0.045739910313901344,
+          "vla": 0.3506726457399103
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 18,
+            "1": 40,
+            "2": 18,
+            "3": 8,
+            "4": 6,
+            "5": 4,
+            "6": 4,
+            "7": 1,
+            "8": 1
+          },
+          "sam": {
+            "1": 25,
+            "2": 19,
+            "3": 10,
+            "4": 12,
+            "5": 8,
+            "6": 7,
+            "7": 5,
+            "8": 1,
+            "9": 1,
+            "12": 2,
+            "17": 1,
+            "18": 3,
+            "20": 6
+          },
+          "stop": {
+            "0": 49,
+            "1": 51
+          },
+          "vla": {
+            "0": 6,
+            "1": 14,
+            "2": 11,
+            "3": 15,
+            "4": 10,
+            "5": 17,
+            "6": 13,
+            "7": 7,
+            "8": 5,
+            "9": 2
+          }
+        }
+      },
+      "libero-pro/libero_object_swap": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 33,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.33,
+        "ever_success": 36,
+        "host_final_observed": 100,
+        "host_final_successes": 36,
+        "host_final_success_rate": 0.36,
+        "outcomes": {
+          "success": 33,
+          "premature_stop": 46,
+          "never_achieved": 18,
+          "solved_at_timeout": 3
+        },
+        "mean_steps": 195.09,
+        "mean_episode_s": 91.66613,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 195.09,
+            "p50": 198.0,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 9.98,
+            "p50": 8.0,
+            "p95": 21,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 91.666,
+            "p50": 82.599,
+            "p95": 167.175,
+            "max": 189.759
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 101.29,
+            "p50": 92.2565,
+            "p95": 176.729,
+            "max": 198.73
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 9.755,
+            "p50": 9.9,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 45.466,
+            "p50": 37.201,
+            "p95": 97.62,
+            "max": 118.711
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 260,
+          "sam": 397,
+          "stop": 79,
+          "vla": 241
+        },
+        "tool_call_share": {
+          "move_to": 0.2661207778915046,
+          "sam": 0.406345957011259,
+          "stop": 0.08085977482088025,
+          "vla": 0.24667349027635618
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 8,
+            "1": 44,
+            "2": 14,
+            "3": 7,
+            "4": 10,
+            "5": 8,
+            "6": 1,
+            "7": 2,
+            "8": 1,
+            "9": 2,
+            "11": 1,
+            "13": 1,
+            "17": 1
+          },
+          "sam": {
+            "1": 30,
+            "2": 27,
+            "3": 16,
+            "4": 10,
+            "5": 6,
+            "8": 1,
+            "13": 1,
+            "14": 1,
+            "20": 8
+          },
+          "stop": {
+            "0": 21,
+            "1": 79
+          },
+          "vla": {
+            "0": 10,
+            "1": 8,
+            "2": 47,
+            "3": 20,
+            "4": 8,
+            "5": 1,
+            "6": 3,
+            "7": 1,
+            "8": 1,
+            "9": 1
+          }
+        }
+      },
+      "libero-pro/libero_object_task": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 22,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.22,
+        "ever_success": 27,
+        "host_final_observed": 100,
+        "host_final_successes": 26,
+        "host_final_success_rate": 0.26,
+        "outcomes": {
+          "premature_stop": 54,
+          "success": 22,
+          "never_achieved": 19,
+          "solved_at_timeout": 4,
+          "lost_after_success": 1
+        },
+        "mean_steps": 213.7,
+        "mean_episode_s": 97.68517,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 213.7,
+            "p50": 174.0,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 9.37,
+            "p50": 8.0,
+            "p95": 19,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 97.685,
+            "p50": 78.238,
+            "p95": 184.144,
+            "max": 217.264
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 107.374,
+            "p50": 87.6935,
+            "p95": 193.432,
+            "max": 227.084
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 10.685,
+            "p50": 8.7,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 43.056,
+            "p50": 34.0755,
+            "p95": 101.181,
+            "max": 125.721
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 287,
+          "sam": 266,
+          "stop": 76,
+          "vla": 284
+        },
+        "tool_call_share": {
+          "move_to": 0.3143483023001095,
+          "sam": 0.2913472070098576,
+          "stop": 0.0832420591456736,
+          "vla": 0.31106243154435925
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 2,
+            "1": 37,
+            "2": 22,
+            "3": 17,
+            "4": 9,
+            "5": 4,
+            "6": 4,
+            "7": 1,
+            "17": 4
+          },
+          "sam": {
+            "1": 37,
+            "2": 27,
+            "3": 16,
+            "4": 6,
+            "5": 5,
+            "6": 3,
+            "7": 2,
+            "8": 2,
+            "10": 1,
+            "20": 1
+          },
+          "stop": {
+            "0": 24,
+            "1": 76
+          },
+          "vla": {
+            "0": 3,
+            "1": 12,
+            "2": 43,
+            "3": 15,
+            "4": 10,
+            "5": 6,
+            "6": 6,
+            "7": 5
+          }
+        }
+      },
+      "libero-pro/libero_spatial_swap": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 25,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.25,
+        "ever_success": 36,
+        "host_final_observed": 100,
+        "host_final_successes": 33,
+        "host_final_success_rate": 0.33,
+        "outcomes": {
+          "success": 25,
+          "premature_stop": 39,
+          "never_achieved": 25,
+          "lost_after_success": 3,
+          "solved_at_timeout": 8
+        },
+        "mean_steps": 287.99,
+        "mean_episode_s": 115.24131,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 287.99,
+            "p50": 289.0,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 10.94,
+            "p50": 10.0,
+            "p95": 18,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 115.241,
+            "p50": 117.75550000000001,
+            "p95": 183.356,
+            "max": 214.495
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 125.017,
+            "p50": 127.752,
+            "p95": 192.806,
+            "max": 224.141
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 14.399,
+            "p50": 14.45,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 51.595,
+            "p50": 48.9845,
+            "p95": 91.811,
+            "max": 115.153
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0.04,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 4
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 414,
+          "sam": 220,
+          "stop": 66,
+          "vla": 357
+        },
+        "tool_call_share": {
+          "move_to": 0.391674550614948,
+          "sam": 0.20813623462630085,
+          "stop": 0.06244087038789026,
+          "vla": 0.33774834437086093
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "1": 24,
+            "2": 10,
+            "3": 14,
+            "4": 16,
+            "5": 9,
+            "6": 10,
+            "7": 7,
+            "8": 4,
+            "9": 2,
+            "10": 1,
+            "15": 1,
+            "17": 1,
+            "18": 1
+          },
+          "sam": {
+            "1": 38,
+            "2": 35,
+            "3": 11,
+            "4": 6,
+            "5": 5,
+            "6": 5
+          },
+          "stop": {
+            "0": 34,
+            "1": 66
+          },
+          "vla": {
+            "1": 7,
+            "2": 30,
+            "3": 20,
+            "4": 17,
+            "5": 11,
+            "6": 8,
+            "7": 2,
+            "8": 2,
+            "9": 1,
+            "10": 2
+          }
+        }
+      },
+      "libero-pro/libero_spatial_task": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 25,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.25,
+        "ever_success": 26,
+        "host_final_observed": 100,
+        "host_final_successes": 26,
+        "host_final_success_rate": 0.26,
+        "outcomes": {
+          "never_achieved": 23,
+          "premature_stop": 51,
+          "success": 25,
+          "solved_at_timeout": 1
+        },
+        "mean_steps": 251.7,
+        "mean_episode_s": 96.5404,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 251.7,
+            "p50": 196.5,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 8.8,
+            "p50": 8.0,
+            "p95": 13,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 96.54,
+            "p50": 77.834,
+            "p95": 169.062,
+            "max": 205.481
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 106.344,
+            "p50": 88.233,
+            "p95": 178.16,
+            "max": 215.442
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 12.585,
+            "p50": 9.825,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 39.562,
+            "p50": 37.5035,
+            "p95": 76.062,
+            "max": 120.115
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 343,
+          "sam": 161,
+          "stop": 76,
+          "vla": 276
+        },
+        "tool_call_share": {
+          "move_to": 0.4007009345794392,
+          "sam": 0.18808411214953272,
+          "stop": 0.08878504672897196,
+          "vla": 0.32242990654205606
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "1": 23,
+            "2": 10,
+            "3": 22,
+            "4": 28,
+            "5": 8,
+            "6": 2,
+            "7": 4,
+            "8": 1,
+            "16": 1,
+            "18": 1
+          },
+          "sam": {
+            "1": 54,
+            "2": 37,
+            "3": 5,
+            "4": 3,
+            "6": 1
+          },
+          "stop": {
+            "0": 24,
+            "1": 76
+          },
+          "vla": {
+            "0": 1,
+            "1": 6,
+            "2": 52,
+            "3": 17,
+            "4": 11,
+            "5": 9,
+            "6": 2,
+            "7": 2
+          }
+        }
+      }
+    }
+  },
+  "libero_pro_600": {
+    "planned": 600,
+    "valid": 600,
+    "successes": 125,
+    "infra_errors": 0,
+    "missing": 0,
+    "success_rate": 0.20833333333333334,
+    "ever_success": 160,
+    "host_final_observed": 600,
+    "host_final_successes": 143,
+    "host_final_success_rate": 0.23833333333333334,
+    "outcomes": {
+      "success": 125,
+      "never_achieved": 166,
+      "premature_stop": 274,
+      "lost_after_success": 17,
+      "solved_at_timeout": 18
+    },
+    "mean_steps": 251.505,
+    "mean_episode_s": 104.30554333333333,
+    "distributions": {
+      "steps": {
+        "count": 600,
+        "mean": 251.505,
+        "p50": 219.5,
+        "p95": 400,
+        "max": 400
+      },
+      "turns": {
+        "count": 600,
+        "mean": 9.927,
+        "p50": 9.0,
+        "p95": 21,
+        "max": 21
+      },
+      "elapsed_s": {
+        "count": 600,
+        "mean": 104.306,
+        "p50": 89.76150000000001,
+        "p95": 182.524,
+        "max": 217.264
+      },
+      "worker_wall_s": {
+        "count": 600,
+        "mean": 113.803,
+        "p50": 99.1345,
+        "p95": 191.627,
+        "max": 227.084
+      },
+      "simulated_s": {
+        "count": 600,
+        "mean": 12.575,
+        "p50": 10.975,
+        "p95": 20.0,
+        "max": 20.0
+      },
+      "planner_elapsed_s": {
+        "count": 600,
+        "mean": 43.96,
+        "p50": 38.31,
+        "p95": 91.427,
+        "max": 125.721
+      },
+      "protocol_errors": {
+        "count": 600,
+        "mean": 0.008,
+        "p50": 0.0,
+        "p95": 0,
+        "max": 4
+      }
+    },
+    "tool_call_totals": {
+      "move_to": 1648,
+      "sam": 1765,
+      "stop": 410,
+      "vla": 1939
+    },
+    "tool_call_share": {
+      "move_to": 0.2860118014578271,
+      "sam": 0.30631725095452966,
+      "stop": 0.07115584866365846,
+      "vla": 0.33651509892398473
+    },
+    "tool_calls_per_episode": {
+      "move_to": {
+        "0": 48,
+        "1": 214,
+        "2": 91,
+        "3": 73,
+        "4": 71,
+        "5": 37,
+        "6": 25,
+        "7": 17,
+        "8": 7,
+        "9": 4,
+        "10": 1,
+        "11": 1,
+        "13": 1,
+        "15": 1,
+        "16": 1,
+        "17": 6,
+        "18": 2
+      },
+      "sam": {
+        "1": 239,
+        "2": 161,
+        "3": 75,
+        "4": 39,
+        "5": 27,
+        "6": 18,
+        "7": 8,
+        "8": 6,
+        "9": 1,
+        "10": 1,
+        "12": 2,
+        "13": 1,
+        "14": 1,
+        "17": 2,
+        "18": 4,
+        "20": 15
+      },
+      "stop": {
+        "0": 190,
+        "1": 410
+      },
+      "vla": {
+        "0": 21,
+        "1": 64,
+        "2": 199,
+        "3": 103,
+        "4": 70,
+        "5": 51,
+        "6": 42,
+        "7": 29,
+        "8": 13,
+        "9": 6,
+        "10": 2
+      }
+    },
+    "by_suite": {
+      "libero-pro/libero_goal_swap": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 17,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.17,
+        "ever_success": 20,
+        "host_final_observed": 100,
+        "host_final_successes": 18,
+        "host_final_success_rate": 0.18,
+        "outcomes": {
+          "premature_stop": 43,
+          "never_achieved": 37,
+          "success": 17,
+          "solved_at_timeout": 1,
+          "lost_after_success": 2
+        },
+        "mean_steps": 273.74,
+        "mean_episode_s": 106.40748,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 273.74,
+            "p50": 267.5,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 8.82,
+            "p50": 7.0,
+            "p95": 17,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 106.407,
+            "p50": 104.4145,
+            "p95": 183.186,
+            "max": 192.876
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 115.507,
+            "p50": 113.3555,
+            "p95": 192.684,
+            "max": 202.795
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 13.687,
+            "p50": 13.375,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 36.603,
+            "p50": 30.107,
+            "p95": 70.405,
+            "max": 107.527
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 161,
+          "sam": 231,
+          "stop": 62,
+          "vla": 390
+        },
+        "tool_call_share": {
+          "move_to": 0.19075829383886256,
+          "sam": 0.273696682464455,
+          "stop": 0.07345971563981042,
+          "vla": 0.46208530805687204
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 20,
+            "1": 46,
+            "2": 17,
+            "3": 5,
+            "4": 2,
+            "5": 4,
+            "6": 4,
+            "7": 2
+          },
+          "sam": {
+            "1": 55,
+            "2": 16,
+            "3": 17,
+            "4": 2,
+            "5": 3,
+            "6": 2,
+            "7": 1,
+            "8": 2,
+            "17": 1,
+            "18": 1
+          },
+          "stop": {
+            "0": 38,
+            "1": 62
+          },
+          "vla": {
+            "0": 1,
+            "1": 17,
+            "2": 16,
+            "3": 16,
+            "4": 14,
+            "5": 7,
+            "6": 10,
+            "7": 12,
+            "8": 5,
+            "9": 2
+          }
+        }
+      },
+      "libero-pro/libero_goal_task": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 3,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.03,
+        "ever_success": 15,
+        "host_final_observed": 100,
+        "host_final_successes": 4,
+        "host_final_success_rate": 0.04,
+        "outcomes": {
+          "premature_stop": 41,
+          "never_achieved": 44,
+          "lost_after_success": 11,
+          "solved_at_timeout": 1,
+          "success": 3
+        },
+        "mean_steps": 286.81,
+        "mean_episode_s": 118.29277,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 286.81,
+            "p50": 329.0,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 11.65,
+            "p50": 11.0,
+            "p95": 21,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 118.293,
+            "p50": 119.20150000000001,
+            "p95": 187.868,
+            "max": 207.902
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 127.283,
+            "p50": 128.3795,
+            "p95": 198.93,
+            "max": 216.871
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 14.341,
+            "p50": 16.450000000000003,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 47.477,
+            "p50": 43.8915,
+            "p95": 90.044,
+            "max": 104.369
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0.01,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 1
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 183,
+          "sam": 490,
+          "stop": 51,
+          "vla": 391
+        },
+        "tool_call_share": {
+          "move_to": 0.16412556053811658,
+          "sam": 0.43946188340807174,
+          "stop": 0.045739910313901344,
+          "vla": 0.3506726457399103
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 18,
+            "1": 40,
+            "2": 18,
+            "3": 8,
+            "4": 6,
+            "5": 4,
+            "6": 4,
+            "7": 1,
+            "8": 1
+          },
+          "sam": {
+            "1": 25,
+            "2": 19,
+            "3": 10,
+            "4": 12,
+            "5": 8,
+            "6": 7,
+            "7": 5,
+            "8": 1,
+            "9": 1,
+            "12": 2,
+            "17": 1,
+            "18": 3,
+            "20": 6
+          },
+          "stop": {
+            "0": 49,
+            "1": 51
+          },
+          "vla": {
+            "0": 6,
+            "1": 14,
+            "2": 11,
+            "3": 15,
+            "4": 10,
+            "5": 17,
+            "6": 13,
+            "7": 7,
+            "8": 5,
+            "9": 2
+          }
+        }
+      },
+      "libero-pro/libero_object_swap": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 33,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.33,
+        "ever_success": 36,
+        "host_final_observed": 100,
+        "host_final_successes": 36,
+        "host_final_success_rate": 0.36,
+        "outcomes": {
+          "success": 33,
+          "premature_stop": 46,
+          "never_achieved": 18,
+          "solved_at_timeout": 3
+        },
+        "mean_steps": 195.09,
+        "mean_episode_s": 91.66613,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 195.09,
+            "p50": 198.0,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 9.98,
+            "p50": 8.0,
+            "p95": 21,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 91.666,
+            "p50": 82.599,
+            "p95": 167.175,
+            "max": 189.759
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 101.29,
+            "p50": 92.2565,
+            "p95": 176.729,
+            "max": 198.73
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 9.755,
+            "p50": 9.9,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 45.466,
+            "p50": 37.201,
+            "p95": 97.62,
+            "max": 118.711
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 260,
+          "sam": 397,
+          "stop": 79,
+          "vla": 241
+        },
+        "tool_call_share": {
+          "move_to": 0.2661207778915046,
+          "sam": 0.406345957011259,
+          "stop": 0.08085977482088025,
+          "vla": 0.24667349027635618
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 8,
+            "1": 44,
+            "2": 14,
+            "3": 7,
+            "4": 10,
+            "5": 8,
+            "6": 1,
+            "7": 2,
+            "8": 1,
+            "9": 2,
+            "11": 1,
+            "13": 1,
+            "17": 1
+          },
+          "sam": {
+            "1": 30,
+            "2": 27,
+            "3": 16,
+            "4": 10,
+            "5": 6,
+            "8": 1,
+            "13": 1,
+            "14": 1,
+            "20": 8
+          },
+          "stop": {
+            "0": 21,
+            "1": 79
+          },
+          "vla": {
+            "0": 10,
+            "1": 8,
+            "2": 47,
+            "3": 20,
+            "4": 8,
+            "5": 1,
+            "6": 3,
+            "7": 1,
+            "8": 1,
+            "9": 1
+          }
+        }
+      },
+      "libero-pro/libero_object_task": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 22,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.22,
+        "ever_success": 27,
+        "host_final_observed": 100,
+        "host_final_successes": 26,
+        "host_final_success_rate": 0.26,
+        "outcomes": {
+          "premature_stop": 54,
+          "success": 22,
+          "never_achieved": 19,
+          "solved_at_timeout": 4,
+          "lost_after_success": 1
+        },
+        "mean_steps": 213.7,
+        "mean_episode_s": 97.68517,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 213.7,
+            "p50": 174.0,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 9.37,
+            "p50": 8.0,
+            "p95": 19,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 97.685,
+            "p50": 78.238,
+            "p95": 184.144,
+            "max": 217.264
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 107.374,
+            "p50": 87.6935,
+            "p95": 193.432,
+            "max": 227.084
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 10.685,
+            "p50": 8.7,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 43.056,
+            "p50": 34.0755,
+            "p95": 101.181,
+            "max": 125.721
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 287,
+          "sam": 266,
+          "stop": 76,
+          "vla": 284
+        },
+        "tool_call_share": {
+          "move_to": 0.3143483023001095,
+          "sam": 0.2913472070098576,
+          "stop": 0.0832420591456736,
+          "vla": 0.31106243154435925
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "0": 2,
+            "1": 37,
+            "2": 22,
+            "3": 17,
+            "4": 9,
+            "5": 4,
+            "6": 4,
+            "7": 1,
+            "17": 4
+          },
+          "sam": {
+            "1": 37,
+            "2": 27,
+            "3": 16,
+            "4": 6,
+            "5": 5,
+            "6": 3,
+            "7": 2,
+            "8": 2,
+            "10": 1,
+            "20": 1
+          },
+          "stop": {
+            "0": 24,
+            "1": 76
+          },
+          "vla": {
+            "0": 3,
+            "1": 12,
+            "2": 43,
+            "3": 15,
+            "4": 10,
+            "5": 6,
+            "6": 6,
+            "7": 5
+          }
+        }
+      },
+      "libero-pro/libero_spatial_swap": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 25,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.25,
+        "ever_success": 36,
+        "host_final_observed": 100,
+        "host_final_successes": 33,
+        "host_final_success_rate": 0.33,
+        "outcomes": {
+          "success": 25,
+          "premature_stop": 39,
+          "never_achieved": 25,
+          "lost_after_success": 3,
+          "solved_at_timeout": 8
+        },
+        "mean_steps": 287.99,
+        "mean_episode_s": 115.24131,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 287.99,
+            "p50": 289.0,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 10.94,
+            "p50": 10.0,
+            "p95": 18,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 115.241,
+            "p50": 117.75550000000001,
+            "p95": 183.356,
+            "max": 214.495
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 125.017,
+            "p50": 127.752,
+            "p95": 192.806,
+            "max": 224.141
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 14.399,
+            "p50": 14.45,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 51.595,
+            "p50": 48.9845,
+            "p95": 91.811,
+            "max": 115.153
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0.04,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 4
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 414,
+          "sam": 220,
+          "stop": 66,
+          "vla": 357
+        },
+        "tool_call_share": {
+          "move_to": 0.391674550614948,
+          "sam": 0.20813623462630085,
+          "stop": 0.06244087038789026,
+          "vla": 0.33774834437086093
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "1": 24,
+            "2": 10,
+            "3": 14,
+            "4": 16,
+            "5": 9,
+            "6": 10,
+            "7": 7,
+            "8": 4,
+            "9": 2,
+            "10": 1,
+            "15": 1,
+            "17": 1,
+            "18": 1
+          },
+          "sam": {
+            "1": 38,
+            "2": 35,
+            "3": 11,
+            "4": 6,
+            "5": 5,
+            "6": 5
+          },
+          "stop": {
+            "0": 34,
+            "1": 66
+          },
+          "vla": {
+            "1": 7,
+            "2": 30,
+            "3": 20,
+            "4": 17,
+            "5": 11,
+            "6": 8,
+            "7": 2,
+            "8": 2,
+            "9": 1,
+            "10": 2
+          }
+        }
+      },
+      "libero-pro/libero_spatial_task": {
+        "planned": 100,
+        "valid": 100,
+        "successes": 25,
+        "infra_errors": 0,
+        "missing": 0,
+        "success_rate": 0.25,
+        "ever_success": 26,
+        "host_final_observed": 100,
+        "host_final_successes": 26,
+        "host_final_success_rate": 0.26,
+        "outcomes": {
+          "never_achieved": 23,
+          "premature_stop": 51,
+          "success": 25,
+          "solved_at_timeout": 1
+        },
+        "mean_steps": 251.7,
+        "mean_episode_s": 96.5404,
+        "distributions": {
+          "steps": {
+            "count": 100,
+            "mean": 251.7,
+            "p50": 196.5,
+            "p95": 400,
+            "max": 400
+          },
+          "turns": {
+            "count": 100,
+            "mean": 8.8,
+            "p50": 8.0,
+            "p95": 13,
+            "max": 21
+          },
+          "elapsed_s": {
+            "count": 100,
+            "mean": 96.54,
+            "p50": 77.834,
+            "p95": 169.062,
+            "max": 205.481
+          },
+          "worker_wall_s": {
+            "count": 100,
+            "mean": 106.344,
+            "p50": 88.233,
+            "p95": 178.16,
+            "max": 215.442
+          },
+          "simulated_s": {
+            "count": 100,
+            "mean": 12.585,
+            "p50": 9.825,
+            "p95": 20.0,
+            "max": 20.0
+          },
+          "planner_elapsed_s": {
+            "count": 100,
+            "mean": 39.562,
+            "p50": 37.5035,
+            "p95": 76.062,
+            "max": 120.115
+          },
+          "protocol_errors": {
+            "count": 100,
+            "mean": 0,
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0
+          }
+        },
+        "tool_call_totals": {
+          "move_to": 343,
+          "sam": 161,
+          "stop": 76,
+          "vla": 276
+        },
+        "tool_call_share": {
+          "move_to": 0.4007009345794392,
+          "sam": 0.18808411214953272,
+          "stop": 0.08878504672897196,
+          "vla": 0.32242990654205606
+        },
+        "tool_calls_per_episode": {
+          "move_to": {
+            "1": 23,
+            "2": 10,
+            "3": 22,
+            "4": 28,
+            "5": 8,
+            "6": 2,
+            "7": 4,
+            "8": 1,
+            "16": 1,
+            "18": 1
+          },
+          "sam": {
+            "1": 54,
+            "2": 37,
+            "3": 5,
+            "4": 3,
+            "6": 1
+          },
+          "stop": {
+            "0": 24,
+            "1": 76
+          },
+          "vla": {
+            "0": 1,
+            "1": 6,
+            "2": 52,
+            "3": 17,
+            "4": 11,
+            "5": 9,
+            "6": 2,
+            "7": 2
+          }
+        }
+      }
+    }
+  },
+  "harness": {
+    "harness_version": 3,
+    "max_turns": 20,
+    "max_steps": 400,
+    "long_max_steps": 600,
+    "episode_seconds": 600,
+    "external_limits": true
+  }
+}

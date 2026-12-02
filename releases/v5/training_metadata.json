@@ -1,0 +1,101 @@
+{
+  "base_model": "Qwen/Qwen3.5-4B",
+  "method": "full-parameter SFT",
+  "dataset_version": "005_sft_v5_708",
+  "episodes": 708,
+  "supervised_turns": 5546,
+  "original_turns": 5642,
+  "native_success_episodes": 704,
+  "stop_only_repairs": 4,
+  "rewritten_decisions": 0,
+  "rewritten_contexts": 0,
+  "train_sha256": "5f2d322541997a4f3341a5d7a04076c942c93fd9085b42415a37c4a2913d49df",
+  "validation_sha256": "512af63b1ac5e14acaac1b60dba222c3bc77d17828967eb6c3b2a93f802b2030",
+  "by_suite": {
+    "libero_10": {
+      "episodes": 51,
+      "tasks": 9,
+      "supervised_turns": 557,
+      "tools": {
+        "sam": 175,
+        "vla": 196,
+        "stop": 51,
+        "move_to": 135
+      },
+      "mean_original_turns": 11.411764705882353
+    },
+    "libero_90": {
+      "episodes": 183,
+      "tasks": 36,
+      "supervised_turns": 1340,
+      "tools": {
+        "sam": 350,
+        "move_to": 388,
+        "vla": 419,
+        "stop": 183
+      },
+      "mean_original_turns": 7.344262295081967
+    },
+    "libero_goal": {
+      "episodes": 162,
+      "tasks": 10,
+      "supervised_turns": 1187,
+      "tools": {
+        "sam": 325,
+        "move_to": 377,
+        "vla": 323,
+        "stop": 162
+      },
+      "mean_original_turns": 7.450617283950617
+    },
+    "libero_object": {
+      "episodes": 105,
+      "tasks": 10,
+      "supervised_turns": 830,
+      "tools": {
+        "sam": 217,
+        "vla": 259,
+        "stop": 105,
+        "move_to": 249
+      },
+      "mean_original_turns": 8.247619047619047
+    },
+    "libero_spatial": {
+      "episodes": 207,
+      "tasks": 10,
+      "supervised_turns": 1632,
+      "tools": {
+        "sam": 378,
+        "move_to": 583,
+        "vla": 464,
+        "stop": 207
+      },
+      "mean_original_turns": 7.93719806763285
+    }
+  },
+  "supervised_tool_counts": {
+    "sam": 1445,
+    "move_to": 1732,
+    "vla": 1661,
+    "stop": 708
+  },
+  "epochs": 10,
+  "selected_epoch": 10,
+  "global_step": 3090,
+  "gpus": "6 x NVIDIA RTX 3090 24 GB",
+  "effective_batch_size": 18,
+  "precision": "bfloat16",
+  "optimizer_sharding": "DeepSpeed ZeRO-3",
+  "optimizer": {
+    "learning_rate": 1e-05,
+    "warmup_ratio": 0.05,
+    "lr_scheduler_type": "cosine",
+    "weight_decay": 0.01,
+    "per_device_train_batch_size": 1,
+    "gradient_accumulation_steps": 3,
+    "cutoff_len": 8192,
+    "logging_steps": 5,
+    "seed": 42
+  },
+  "code_repository": "https://github.com/BettyChen0616/dualsys-vla"
+}

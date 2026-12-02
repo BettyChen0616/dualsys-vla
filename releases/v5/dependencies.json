@@ -1,0 +1,22 @@
+{
+  "rpent": {
+    "repository": "https://github.com/RLinf/RPent",
+    "revision": "3ed1dbc17c9f09520e8ab1788823b279dbe6c539"
+  },
+  "VLN": {
+    "repository": "https://github.com/JaneChen525/VLN.git",
+    "revision": "d6cbfa4edfc8c2bf8ec3c674ab05fffecc665369"
+  },
+  "LIBERO": {
+    "repository": "https://github.com/Lifelong-Robot-Learning/LIBERO.git",
+    "revision": "8f1084e3132a39270c3a13ebe37270a43ece2a01"
+  },
+  "LIBERO-PRO": {
+    "repository": "https://github.com/RLinf/LIBERO-PRO.git",
+    "revision": "d1e11fb181b8544487d27742c0caa3a4d46452ad"
+  },
+  "openpi": {
+    "repository": "https://github.com/Physical-Intelligence/openpi",
+    "revision": "b8e1dd79f9c1a887e732fdea6b9fbba3e4486db0"
+  }
+}
