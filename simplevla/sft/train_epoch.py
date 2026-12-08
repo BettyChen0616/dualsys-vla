@@ -37,7 +37,7 @@ def main():
     import torch
 
     settings = run["optimizer"]
-    ckpt_dir = Path(run["out"]) / "checkpoints"
+    ckpt_dir = Path(run.get("checkpoint_dir", Path(run["out"]) / "checkpoints"))
     training = TrainingArguments(
         output_dir=str(ckpt_dir),
         num_train_epochs=run["epochs"],

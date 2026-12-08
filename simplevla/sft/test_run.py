@@ -13,6 +13,7 @@ from simplevla.sft import run
     (1, None, 30, None), (3, None, 30, None), (4, "h1", 20, 600),
 ])
 def test_epoch_handoff_and_legacy_resume_settings(tmp_path, monkeypatch, version, profile, turns, long_steps):
+    monkeypatch.setenv("DUALSYS_CKPT_ROOT", str(tmp_path / "weights"))
     base = tmp_path / "base"
     base.mkdir()
     (base / "config.json").write_text(json.dumps({
@@ -51,6 +52,7 @@ def test_epoch_handoff_and_legacy_resume_settings(tmp_path, monkeypatch, version
                  "--sam-checkpoint", str(tmp_path / "sam3.pt")]
     run.main(argv)
     saved = json.loads((out / "sft_run.json").read_text())
+    assert Path(saved["checkpoint_dir"]).parent == tmp_path / "weights" / "sft"
     command = commands[0]
     assert command[command.index("--max-turns") + 1] == str(turns)
     assert "--external-limits" not in command

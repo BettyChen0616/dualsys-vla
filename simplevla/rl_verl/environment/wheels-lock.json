@@ -1,0 +1,12 @@
+[
+  {
+    "file": "flash_attn-2.8.3.post2-cp311-cp311-linux_x86_64.whl",
+    "bytes": 59996893,
+    "sha256": "ae74227bc3738bbc10e09821c297d02fffabe636df04f86a0e4f7b9cdf44eebe"
+  },
+  {
+    "file": "causal_conv1d-1.7.0-cp311-cp311-linux_x86_64.whl",
+    "bytes": 196720941,
+    "sha256": "d2547334c8831f6bb0a4a2bf200c8f720d21b7dcf8f49db6fc3bc4741642b217"
+  }
+]

@@ -1,0 +1,104 @@
+"""Compose pinned verl defaults with the four-A800 P13/H1 contract."""
+import json
+from pathlib import Path
+from hydra import compose, initialize_config_dir
+from omegaconf import OmegaConf
+from .contracts import VERL_SHA, MANIFEST_SHA, digest
+
+PROJECT=Path(__file__).resolve().parents[2]
+WORK=PROJECT.parent.parent
+STORAGE=PROJECT.parent/'dualsys-storage'
+VERL=PROJECT.parent/'verl-simplevla'
+
+
+def build(run_id,micro=4,total_steps=30,pi_gpu=0,sam_gpu=1,render_gpus=(2,3),overrides=(),batch_size=32,rollout_n=8):
+    if micro not in (1,2,4,8,16) or 64%micro:raise ValueError('micro must divide local mini=64')
+    model=json.loads((WORK/'ckpt/retained_models.json').read_text())['retained_qwen_models']['qwen4b_sft_epoch10_best']
+    manifest=STORAGE/'runs/grpo30-gpu23-20261205-183400/manifest.tsv'
+    if digest(manifest)!=MANIFEST_SHA:raise ValueError('Training manifest changed')
+    if not run_id or '/' in run_id or run_id in ('.','..'):raise ValueError('Invalid run ID')
+    with initialize_config_dir(config_dir=str(VERL/'verl/trainer/config'),version_base=None):
+        c=compose(config_name='ppo_trainer')
+    values={
+      'algorithm.adv_estimator':'grpo_trajectory','algorithm.use_kl_in_reward':False,
+      'algorithm.rollout_correction':None,
+      'data.train_files':[str(manifest)],'data.val_files':[str(manifest)],'data.train_batch_size':batch_size,
+      'data.max_prompt_length':7424,'data.max_response_length':768,'data.filter_overlong_prompts':False,
+      'data.truncation':'error','data.return_raw_chat':True,'data.shuffle':True,'data.seed':42,
+      'data.dataloader_num_workers':0,
+      'data.custom_cls.path':'pkg://simplevla.rl_verl.dataset','data.custom_cls.name':'LiberoDataset',
+      'actor_rollout_ref.model.path':model,'actor_rollout_ref.model.use_remove_padding':False,
+      'actor_rollout_ref.model.use_fused_kernels':False,'actor_rollout_ref.model.enable_gradient_checkpointing':True,
+      'actor_rollout_ref.model.override_config':{'use_cache':False,'text_config':{'use_cache':False},'attn_implementation':'flash_attention_2','head_dtype':'float32'},
+      'actor_rollout_ref.actor.strategy':'fsdp','actor_rollout_ref.actor.optim.lr':5e-7,
+      'actor_rollout_ref.actor.optim.weight_decay':.01,'actor_rollout_ref.actor.optim.clip_grad':1.,
+      'actor_rollout_ref.actor.optim.lr_scheduler_type':'constant','actor_rollout_ref.actor.optim.lr_warmup_steps':0,
+      'actor_rollout_ref.actor.ppo_mini_batch_size':batch_size,'actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu':micro,
+      'actor_rollout_ref.actor.use_dynamic_bsz':False,'actor_rollout_ref.actor.ppo_epochs':1,
+      'actor_rollout_ref.actor.shuffle':False,'actor_rollout_ref.actor.use_kl_loss':False,
+      'actor_rollout_ref.actor.entropy_coeff':0.,'actor_rollout_ref.actor.calculate_entropy':True,'actor_rollout_ref.actor.loss_agg_mode':'token-mean',
+      'actor_rollout_ref.actor.clip_ratio_low':.2,'actor_rollout_ref.actor.clip_ratio_high':.2,
+      'actor_rollout_ref.actor.clip_ratio_c':3.,'actor_rollout_ref.actor.policy_loss.loss_mode':'vanilla',
+      'actor_rollout_ref.actor.fsdp_config.fsdp_size':4,'actor_rollout_ref.actor.fsdp_config.model_dtype':'fp32',
+      'actor_rollout_ref.actor.fsdp_config.param_offload':False,
+      'actor_rollout_ref.actor.fsdp_config.optimizer_offload':False,
+      'actor_rollout_ref.actor.fsdp_config.ulysses_sequence_parallel_size':1,
+      'actor_rollout_ref.actor.fsdp_config.use_torch_compile':False,
+      'actor_rollout_ref.actor.fsdp_config.mixed_precision':{'param_dtype':'bf16','reduce_dtype':'fp32','buffer_dtype':'fp32'},
+      'actor_rollout_ref.actor.checkpoint.save_contents':['model','optimizer','extra'],
+      'actor_rollout_ref.rollout.name':'vllm','actor_rollout_ref.rollout.mode':'async',
+      'actor_rollout_ref.rollout.tensor_model_parallel_size':4,'actor_rollout_ref.rollout.data_parallel_size':1,
+      'actor_rollout_ref.rollout.pipeline_model_parallel_size':1,
+      'actor_rollout_ref.rollout.n':rollout_n,'actor_rollout_ref.rollout.temperature':.6,
+      'actor_rollout_ref.rollout.logprobs_mode':'processed_logprobs',
+      'actor_rollout_ref.rollout.top_p':1.,'actor_rollout_ref.rollout.top_k':-1,
+      'actor_rollout_ref.rollout.max_model_len':8192,'actor_rollout_ref.rollout.max_num_seqs':32,
+      'actor_rollout_ref.rollout.max_num_batched_tokens':8192,
+      'actor_rollout_ref.rollout.gpu_memory_utilization':.35,
+      'actor_rollout_ref.rollout.enforce_eager':False,'actor_rollout_ref.rollout.free_cache_engine':True,
+      'actor_rollout_ref.rollout.enable_prefix_caching':True,
+      'actor_rollout_ref.rollout.enable_chunked_prefill':True,
+      'actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu':micro,
+      'actor_rollout_ref.rollout.log_prob_use_dynamic_bsz':False,
+      'actor_rollout_ref.rollout.agent.num_workers':32,
+      'actor_rollout_ref.rollout.agent.agent_loop_manager_class':'simplevla.rl_verl.rollout_manager.H1RolloutManager',
+      'actor_rollout_ref.rollout.checkpoint_engine.backend':'naive',
+      'actor_rollout_ref.rollout.engine_kwargs.vllm':{'disable_custom_all_reduce':True,'hf_overrides':{'head_dtype':'float32'},'attention_config':{'backend':'FLASH_ATTN','flash_attn_version':2},'limit_mm_per_prompt':{'image':6,'video':0}},
+      'trainer.n_gpus_per_node':4,'trainer.nnodes':1,'trainer.balance_batch':False,
+      'trainer.total_epochs':max(2,(total_steps+25)//26),'trainer.total_training_steps':total_steps,
+      'trainer.logger':['console','swanlab'],'trainer.project_name':'simplevla-rl-verl',
+      'trainer.experiment_name':run_id,'trainer.val_before_train':False,'trainer.test_freq':-1,
+      'trainer.save_freq':1,'trainer.max_actor_ckpt_to_keep':None,'trainer.resume_mode':'auto',
+      'trainer.default_local_dir':str(WORK/'ckpt/rl-verl'/run_id),
+      'ray_kwargs.ray_init.num_cpus':48,'ray_kwargs.ray_init.num_gpus':4,
+      'ray_kwargs.ray_init.include_dashboard':False,'ray_kwargs.ray_init.object_store_memory':4*2**30,
+    }
+    for key,value in values.items():OmegaConf.update(c,key,value,force_add=True)
+    OmegaConf.set_struct(c, False)
+    c.simplevla=OmegaConf.create(dict(run_id=run_id,run_dir=str(STORAGE/'runs'/run_id),
+       project_root=str(PROJECT),env_python=str(STORAGE/'envs/rpent/bin/python'),
+       egl_library_path=str(STORAGE/'nvidia-egl-535.183.06'),
+       gpus=[0,1,2,3],envs=32,pi_gpu=pi_gpu,sam_gpu=sam_gpu,render_gpus=list(render_gpus),
+       sam_checkpoint=str(STORAGE/'models/sam3/sam3.pt'),openpi_root=str(PROJECT/'openpi'),
+       pi_checkpoint=str(STORAGE/'cache/openpi/openpi-assets/checkpoints/pi05_libero'),
+       sam_port=19314,pi_port=19321,sam_url='http://127.0.0.1:19314',
+       batch_layout='p13_dp8',source_verl_sha=VERL_SHA,min_free_gib=20,project_budget_bytes=270_000_000_000,
+       checkpoint_estimated_bytes=48*(2**30),inference_estimated_bytes=9*(2**30),placement_status='candidate_requires_measurement'))
+    if overrides:c=OmegaConf.merge(c,OmegaConf.from_dotlist(list(overrides)))
+    validate(c)
+    return c
+
+
+def validate(c):
+    a=c.actor_rollout_ref.actor;r=c.actor_rollout_ref.rollout;s=c.simplevla
+    checks=[c.trainer.n_gpus_per_node==4,c.trainer.nnodes==1,a.strategy=='fsdp',a.fsdp_config.fsdp_size==4,
+       r.tensor_model_parallel_size==4,r.data_parallel_size==1,r.pipeline_model_parallel_size==1,
+       c.data.train_batch_size in (8,32),r.n in (4,8),s.envs==32,
+       a.ppo_mini_batch_size==c.data.train_batch_size,
+       (a.ppo_mini_batch_size*r.n)%(4*a.ppo_micro_batch_size_per_gpu)==0,
+       not a.shuffle,not c.trainer.balance_batch,not c.algorithm.use_kl_in_reward,not a.use_kl_loss,
+       not c.actor_rollout_ref.model.use_remove_padding,not c.actor_rollout_ref.model.use_fused_kernels,
+       not a.fsdp_config.use_torch_compile,
+       s.pi_gpu in s.gpus,s.sam_gpu in s.gpus,all(x in s.gpus for x in s.render_gpus),
+       26*c.trainer.total_epochs>=c.trainer.total_training_steps]
+    if not all(checks):raise ValueError('Override violates the four-GPU correctness contract')

@@ -17,14 +17,16 @@ def verify_model(checkpoint):
 
 def retain_latest_optimizer(out, world_size):
     out = out.resolve()
-    if read_result(out / 'sft_run.json').get('optimizer_state_retention') != 'latest':
+    profile = read_result(out / 'sft_run.json')
+    checkpoint_dir = Path(profile.get('checkpoint_dir', out / 'checkpoints'))
+    if profile.get('optimizer_state_retention') != 'latest':
         raise ValueError('optimizer pruning was not enabled for this run')
     states = []
     for marker in sorted(out.glob('epoch-*.json')):
         state = read_result(marker)
         if marker.name != f"epoch-{state['epoch']:03d}.json":
             raise ValueError(f'invalid epoch marker: {marker}')
-        checkpoint = out / 'checkpoints' / f"checkpoint-{state['step']}"
+        checkpoint = checkpoint_dir / f"checkpoint-{state['step']}"
         if (checkpoint.resolve() != checkpoint or Path(state['checkpoint']) != checkpoint
                 or not checkpoint.is_dir()):
             raise ValueError(f'checkpoint is not owned by this run: {marker}')

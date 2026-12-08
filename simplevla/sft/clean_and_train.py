@@ -13,6 +13,7 @@ import time
 
 from simplevla.eval.contract import ROOT, read_result, write_json
 from simplevla.eval.serve import stop_owned
+from simplevla.storage import checkpoint_root
 from simplevla.sft.clean_teacher import DATA_ROOT, file_hash, start_teacher
 from simplevla.sft.clean_v4 import (export_dataset, freeze_candidates, now, pilot_candidates,
                                   pipeline_hash, run_batch, STOP_REQUESTED)
@@ -48,6 +49,8 @@ def main():
     args = parser.parse_args()
     root = args.root.resolve()
     root.mkdir(parents=True, exist_ok=True)
+    weights_root = checkpoint_root()
+    weights_root.mkdir(parents=True, exist_ok=True)
     def interrupted(signum, frame):
         STOP_REQUESTED.set()
         raise KeyboardInterrupt(f'received signal {signum}')
@@ -81,14 +84,14 @@ def main():
                     raise ValueError('frozen training dataset changed; refusing resume')
                 checkpoint_markers = list((frozen / 'qwen35-4b-10ep').glob('epoch-???.json'))
                 needed_gib = 60 * (10 - len(checkpoint_markers)) + 50
-                if shutil.disk_usage(root).free < needed_gib * 1024**3:
+                if shutil.disk_usage(weights_root).free < needed_gib * 1024**3:
                     raise RuntimeError(f'insufficient space for remaining epochs: need {needed_gib} GiB')
                 state(root, 'sft_eval', dataset=str(frozen), resumed=True, epochs=10)
                 run_logged(previous_launch['command'], root / 'sft-eval.log',
                            env={**os.environ, 'PYTHONUNBUFFERED': '1', 'PYTHONDONTWRITEBYTECODE': '1'})
                 state(root, 'completed', dataset=str(frozen))
                 return
-            if shutil.disk_usage(root).free < 650 * 1024**3:
+            if shutil.disk_usage(weights_root).free < 650 * 1024**3:
                 raise RuntimeError('less than 650 GiB available for ten full resumable checkpoints and evaluation')
             state(root, 'freezing_candidates')
             candidates = freeze_candidates(root)

@@ -24,8 +24,10 @@ def distribution(values):
 def score(rows):
     valid = [row for row in rows if row.get("valid") is True]
     successes = sum(row.get("success") is True for row in valid)
-    host_rows = [row for row in valid if "success_at_end" in row]
-    host_successes = sum(row["success_at_end"] is True for row in host_rows)
+    host_rows = [row for row in valid if "final_env_success" in row or "success_at_end" in row]
+    host_successes = sum(
+        row.get("final_env_success", row.get("success_at_end")) is True for row in host_rows
+    )
     tool_rows = [row["tool_calls"] for row in valid if "tool_calls" in row]
     tool_types = sorted({name for row in tool_rows for name in row})
     tool_totals = {name: sum(row.get(name, 0) for row in tool_rows) for name in tool_types}
@@ -72,7 +74,7 @@ def write_episode_index(root, cells):
                 if directory and (directory / "trajectory.jsonl").is_file() else None,
                 **{
                     key: result[key]
-                    for key in ("valid", "success", "success_at_stop", "success_at_end", "ever_success", "reason",
+                    for key in ("valid", "success", "success_at_stop", "success_at_end", "final_env_success", "ever_success", "reason",
                                 "outcome", "steps", "turns", "elapsed_s", "worker_wall_s",
                                 "sam_cache_hits", "repeated_move_rejections",
                                 "simulated_s", "planner_elapsed_s", "tool_calls", "tool_elapsed_s",

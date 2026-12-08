@@ -43,6 +43,8 @@ SFT Python 环境需预装与本机 GPU 和驱动兼容的 PyTorch、torchvision
 
 训练默认使用 6 张 3090、BF16、ZeRO-3 和梯度检查点。每卡 micro-batch 1、梯度累积 3，全局有效 batch 为 18。学习率、预热比例与长度上限在 [配置文件](configs/qwen35_4b.json) 中。每个训练进程在完整 epoch 边界保存权重、优化器、随机数和调度器状态后退出。下一轮从前一 checkpoint 恢复，继续全程的学习率调度。恢复时沿用相同命令与运行目录。
 
+新运行的权重及优化器状态统一保存在 `$DUALSYS_CKPT_ROOT/sft/<运行名>-<路径哈希>/`，默认根目录是 `~/ju/ckpt/`。`--out` 保存训练日志、评测轨迹和 checkpoint 指针；`sft_run.json` 中的 `checkpoint_dir` 记录实际权重目录，空间检查针对该目录所在的文件系统。现有模型路径保持不变。
+
 每轮训练退出后才启动验证服务。默认 GPU 0 运行 4B 的 vLLM 单卡副本，GPU 4 跑 SAM3，GPU 5 跑官方 π0.5。**16 个并行环境**分布在 GPU 1–3 渲染，可用 `--eval-parallel` 调整。16 是参考本机 harness 压测选出的启动值，4B 完整回合吞吐需要在第一个 epoch 的评测中实测。确认同一组 GPU 上的其他评测结束后再启动训练。
 
 [固定验证清单](data/libero160.tsv)包含 Spatial、Object、Goal、LIBERO-10 各 10 个任务，每任务取 init 3、40、41、42，共 **160 个 cell**。训练入口检查验证集的状态哈希，并检查训练数据中是否有重叠。验证按 `success_at_stop` 判分，160 个有效结果齐备后继续下一轮。服务器日志、逐 episode 结果和汇总保存在 `libero-epoch-NNN/` 及相邻的 `serve-*/` 目录。总览在 `epochs.json`，最高验证成功率的 checkpoint 在 `best_checkpoint.json`。
@@ -67,3 +69,20 @@ v3 用 `Action assessment` 判断上一轮指定 subtask，`Goal updates` 只更
 `source_manifest.json` 和 `source_snapshot/` 固定运行代码；源码变化时拒绝续接同一采集版本。`smoke_gate.json` 检查反馈时序、图像、视频及协议错误率；通过工程验收不代表通过逐回合语义审核。
 
 `legacy501/backfilled_turns.jsonl` 是待复核资料，**不能直接训练**。失败回合仍在后续历史中，原始动作和推理均保留。`candidate_episodes.jsonl`、`turn_review.jsonl` 和 `candidate_summary.json` 用于用户筛选。运行完成后状态为 `awaiting_user_selection`，不会自动开始改写或 SFT；后续需视觉核验、按时间重建推理/目标记录/历史，再导出冻结训练集。
+
+
+## LIBERO-PRO：160 个任务的成功配额采集
+
+**6×3090 从零采集及 Codex 交接见 [独立 README](../../docs/collection_pro1600/README.md)**。下方为原 A800 配置；原任务已取消，目标机需要先适配硬编码路径、GPU 与 step30 等待条件。
+
+`simplevla.sft.collect_pro` 使用 Qwen3.8-27B + 官方 `pi05_libero`、H1 协议，在 GPU 0–1 上运行 32 个环境。每个任务优先 seed 11–20，每个 seed 最多 4 次进程尝试（包含基础设施失败），最多收录 1 条；不足 10 条时依次补 seed 21–49。160 个任务的目标为 1,600 条，耗尽候选后如实记录缺口，不跨越 seed 上限或用重复成功补数。
+
+任务覆盖 `{spatial,object,goal,10} × {swap,object,lan,task} × 10`。`pro_data` 使用校验过的原始任务发布构建独立 package 和冻结初始状态，不改已安装的评测环境。`init_id = seed = 原始状态的零基索引`，1–10 留给评测；与此前 Pro 800 评测实际使用的状态也按哈希隔离。场景指令读取 BDDL 的真实 language 字段，避免使用扰动前的文件名指令。初始化沿用冻结 PRO 评测的 5 tick settling。所有 LIBERO-10 扰动均使用 600 控制步，其余 400；统一 20 turn、600 秒。
+
+采集器先等待指定训练的 step 30 评测完整结束、训练退出且 GPU 0–1 释放，再启动 teacher。启动前要求全部 160 个任务通过 CPU 物理环境与状态维度检查；服务启动后验证六图原生工具调用。训练/评测与采集不同时占用 GPU 0–1。
+
+```bash
+PYTHONPATH="$PWD:$PWD/rpent" PYTHONDONTWRITEBYTECODE=1   /data/gaosy0/ju/code/dualsys-storage/envs/rpent/bin/python -u   -m simplevla.sft.collect_pro   --bank /data/gaosy0/ju/code/dualsys-storage/data/libero-pro-160-split-20261208   --prior-run /data/gaosy0/ju/code/dualsys-storage/runs/qwen35-fa2-32x8-step6-to30-20261207   --out /data/gaosy0/ju/code/dualsys-storage/runs/qwen38-h1-pro1600-20261208
+```
+
+原命令可断点恢复。`journal.jsonl` 记录每次启动/结果，`accepted.jsonl` 是成功候选索引，`coverage.json` 提供逐任务 seed、配额及缺口，`status.json` 提供实时进度；原始成败轨迹、图像和视频都保留。候选必须 strict success、最终 stop、决策/工具参数与图像完整、无协议错误，且初始状态不是已成功；这些工程检查不等同于语义审核，候选保留 `semantic_review=pending`。不会自动启动 SFT。可用磁盘低于缓冲阈值或接近 300 GB 工作区限额时暂停新任务，保留断点。

@@ -2,7 +2,13 @@
 
 DualSys-VLA 使用视觉语言规划器调用冻结的机器人策略，通过图像、工具反馈和短期记忆完成操作与恢复。仓库名为 `dualsys-vla`，Python 包名保留 `simplevla`。
 
-**新服务器接力：[数据合成与 SFT 操作指南](docs/data_sft_handoff.md)**。先按 [环境 README](docs/environment/README.md) 安装 RPent、官方 OpenPI、planner-vLLM 和 SFT 四个独立环境，再安装固定版本 X-Harness。A800 另建清单独立采集并做 SFT，不接管本机 4000 条任务；本文档说明当前本批数据的构成与契约。目标服务器本轮负责数据合成和 SFT，RL 开发另见 [历史 RL 接力方案](docs/rl_handoff.md)。
+**当前新服务器接力：[LIBERO-PRO 1,600 条成功轨迹 / 6×3090](docs/collection_pro1600/README.md)。** 目标机 Codex 按独立 README 完成机器适配，从零开始采集。通用依赖见 [环境 README](docs/environment/README.md)；此前 LIBERO 数据合成与 SFT 工作另见 [历史数据/SFT 指南](docs/data_sft_handoff.md)。
+
+## 2026-12-08：6×3090 数据采集交接
+
+**当前任务请先读 [LIBERO-PRO 1,600 条成功轨迹独立 README](docs/collection_pro1600/README.md)。** 原 A800 采集已取消；在另一台 6×3090 从零采集，使用 Qwen3.8-27B + 官方 π0.5、H1、160 个任务，每任务 10 个成功 seed。目标机 Codex 按该文档完成路径/GPU/启动条件适配和验收；当前源码保留 A800 运行方式，不能直接当成六卡入口运行。
+
+本次也同步当前 [两卡 RL](simplevla/rl/README.md) 和 [verl/四卡 RL 与续训](simplevla/rl_verl/README.md) 源码。下文的 4000 条 LIBERO 任务及旧接力描述保留历史背景，不是当前 PRO1600 任务。
 
 ## 当前版本：H1 行为，新代码框架
 

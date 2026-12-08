@@ -17,6 +17,7 @@ from simplevla.eval.contract import ROOT, read_result, write_json
 from simplevla.sft.data import load_training_rows
 from simplevla.sft.checkpoints import retain_latest_optimizer
 from simplevla.sft.prepare_data import VALIDATION
+from simplevla.storage import checkpoint_directory
 
 
 HOST_ROOT = Path("/mnt/disk3/cs25-chenjy")
@@ -30,7 +31,8 @@ def completed(summary):
 
 
 def train_epoch(args, marker, settings_path, epoch, previous):
-    if args.optimizer_state_retention == "latest" and shutil.disk_usage(args.out).free < 75 * 1024**3:
+    args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    if args.optimizer_state_retention == "latest" and shutil.disk_usage(args.checkpoint_dir).free < 75 * 1024**3:
         raise RuntimeError("less than 75 GiB available for the next full checkpoint; existing models are preserved")
     with (args.out / f"train-epoch-{epoch:03d}.log").open("a", encoding="utf-8") as log:
         command = [
@@ -192,6 +194,7 @@ def main(argv=None):
             if not args.deepspeed_config.is_file():
                 raise ValueError("--deepspeed-config must name an existing JSON file")
             json.loads(args.deepspeed_config.read_text())
+        args.checkpoint_dir = checkpoint_directory(args.out, "sft")
         settings = {key: str(value) if isinstance(value, Path) else value
                     for key, value in vars(args).items() if key != "dry_run"}
         if args.harness_version == 1:
@@ -212,6 +215,7 @@ def main(argv=None):
             settings[f"{key}_sha256"] = hashlib.sha256(getattr(args, key).read_bytes()).hexdigest()
         print(json.dumps({
             "base": str(args.base_model), "supervised_turns": len(rows), "epochs": args.epochs,
+            "checkpoint_dir": str(args.checkpoint_dir),
             "validation_cells_per_epoch": 160, "eval_parallel": args.eval_parallel,
             "eval_harness_version": args.harness_version,
             "eval_behavior_profile": args.behavior_profile,

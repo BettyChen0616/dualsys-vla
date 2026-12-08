@@ -1,8 +1,10 @@
 # SimpleVLA
 
+当前 6×3090 接力任务：[LIBERO-PRO 1,600 条成功轨迹](../docs/collection_pro1600/README.md)。
+
 - 当前 H1 使用 [`harness_v4/`](harness_v4/RUNNING.md) 框架：`--harness-version 4 --behavior-profile h1`，20 turn、短套件 400 / 长套件 600 step。
 - 新服务器接力数据合成和 SFT，先读 [接力操作指南](../docs/data_sft_handoff.md) 和 [环境配置](../docs/environment/README.md)。下方单回合命令保留为旧入口参考。
-- A800 的 RL infra 实施与验收见 [RL 接力说明](../docs/rl_handoff.md)。当前源码包含 harness/SFT/eval，RL 训练入口待实现。
+- 当前 H1 两卡 RL 入口、pass@4 难度筛选及验证范围见 [两卡 GRPO](rl/README.md)。早期 8 卡设计见 [RL 接力说明](../docs/rl_handoff.md)。
 
 - [`harness/`](harness) 包含四工具协议、规划器、仿真运行时和单回合脚本。
 - [`eval/`](eval/README.md) 包含服务启动、LIBERO / LIBERO-PRO 清单、并行评测、汇总和并行度压测。

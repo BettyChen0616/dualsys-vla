@@ -1,0 +1,27 @@
+{
+  "base_url": "https://developer.download.nvidia.com/compute/cuda/redist/",
+  "redistribution": "12.9.1",
+  "components": {
+    "cuda_nvcc": {
+      "relative_path": "cuda_nvcc/linux-x86_64/cuda_nvcc-linux-x86_64-12.9.86-archive.tar.xz",
+      "sha256": "7a1a5b652e5ef85c82b721d10672fc9a2dbaab44e9bd3c65a69517bf53998c35",
+      "md5": "ac1871c955070267e117bd985f6dbb36",
+      "size": "81100244"
+    },
+    "cuda_cudart": {
+      "relative_path": "cuda_cudart/linux-x86_64/cuda_cudart-linux-x86_64-12.9.79-archive.tar.xz",
+      "sha256": "1f6ad42d4f530b24bfa35894ccf6b7209d2354f59101fd62ec4a6192a184ce99",
+      "md5": "6153e2b6a43389e5be3d68b04c6488f5",
+      "size": "1514676"
+    },
+    "cuda_cccl": {
+      "relative_path": "cuda_cccl/linux-x86_64/cuda_cccl-linux-x86_64-12.9.27-archive.tar.xz",
+      "sha256": "8b1a5095669e94f2f9afd7715533314d418179e9452be61e2fde4c82a3e542aa",
+      "md5": "59e3cb66aeb96423dcca73218c85bc02",
+      "size": "997888"
+    }
+  },
+  "flash_attn_archs": [
+    "sm80"
+  ]
+}

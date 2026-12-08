@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from simplevla.eval.contract import write_json
+from simplevla.eval.contract import read_result, write_json
 from simplevla.sft.checkpoints import retain_latest_optimizer
 
 
@@ -46,6 +46,22 @@ class RetentionTests(unittest.TestCase):
         for checkpoint in (self.first, self.second):
             self.assertEqual((checkpoint / 'model.safetensors').read_bytes(), b'model bytes')
             self.assertEqual((checkpoint / 'tokenizer.json').read_bytes(), b'tokenizer bytes')
+
+    def test_central_checkpoint_directory_prunes_only_old_optimizer(self):
+        central = self.root / 'ckpt' / 'sft' / 'run'
+        central.parent.mkdir(parents=True)
+        (self.out / 'checkpoints').rename(central)
+        self.first, self.second = (central / 'checkpoint-10', central / 'checkpoint-20')
+        write_json(self.out / 'sft_run.json', {
+            'optimizer_state_retention': 'latest', 'checkpoint_dir': str(central)})
+        for epoch, checkpoint in ((1, self.first), (2, self.second)):
+            marker = self.out / f'epoch-{epoch:03d}.json'
+            state = read_result(marker)
+            write_json(marker, {**state, 'checkpoint': str(checkpoint)})
+        retain_latest_optimizer(self.out, 2)
+        self.assertFalse((self.first / 'global_step10').exists())
+        self.assertTrue((self.first / 'model.safetensors').is_file())
+        self.assertTrue((self.second / 'global_step20').is_dir())
 
     def test_requires_opt_in(self):
         write_json(self.out / 'sft_run.json', {})
