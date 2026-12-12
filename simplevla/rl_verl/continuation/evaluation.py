@@ -16,13 +16,16 @@ CELLS=None
 def prepare(run_id, step, smoke=False):
     global HERE, PLAN, CELLS
     if not run_id or "/" in run_id or run_id in (".",".."): raise ValueError("Invalid run identity")
-    if step not in (10,20,30) and not (smoke and step==6): raise ValueError('Unexpected evaluation boundary')
     work=ROOT.parent.parent;store=ROOT.parent/'dualsys-storage'
     training=store/"runs"/run_id
     c=json.loads((training/"resolved_config.json").read_text())
+    ephemeral=c['simplevla'].get('ephemeral_evaluation',False)
+    smoke_step=0 if ephemeral else 6
+    if step not in c['simplevla'].get('evaluation_steps',[10,20,30]) and not (smoke and step==smoke_step):
+        raise ValueError('Unexpected evaluation boundary')
     HERE=training/('acceptance/eval-smoke' if smoke else f'evaluations/step-{step:06d}')
     HERE.mkdir(parents=True,exist_ok=True)
-    source=Path(c['simplevla']['resume_from_checkpoint']) if smoke else Path(c['trainer']['default_local_dir'])/f'global_step_{step}'
+    source=Path(c['simplevla']['resume_from_checkpoint']) if smoke and not ephemeral else Path(c['trainer']['default_local_dir'])/f'global_step_{step}'
     manifests=[('libero160','libero',store/'data/sft_554/libero160.tsv',160,
                 '512af63b1ac5e14acaac1b60dba222c3bc77d17828967eb6c3b2a93f802b2030'),
                ('pro800','libero-pro',store/'data/captain-pro-800/manifest.tsv',800,
@@ -33,7 +36,7 @@ def prepare(run_id, step, smoke=False):
         if smoke:
             lines=path.read_text().splitlines()
             path=HERE/f'{name}.tsv';path.write_text('\n'.join(lines[:2])+'\n');count=1
-        datasets.append(dict(name=name,dataset=benchmark,manifest=str(path),expected=count,record_video=name=='pro800'))
+        datasets.append(dict(name=name,dataset=benchmark,manifest=str(path),expected=count,record_video=name=='pro800' and c['simplevla'].get('evaluation_record_video',True)))
     datasets[1]['initial_state_bank']=str(store/'data/captain-pro-800')
     PLAN=dict(run_dir=str(HERE),checkpoint=str(source/'actor/huggingface'),source_checkpoint=str(source),update_index=step,
         model=f'qwen35-4b-fa2-step{step}',eval_python=str(store/'envs/rpent/bin/python'),
@@ -43,6 +46,8 @@ def prepare(run_id, step, smoke=False):
         vllm_port=19500,sam_port=19514,pi_port=19521,datasets=datasets,smoke=smoke,
         manifest_sha256={d['name']:hashlib.sha256(Path(d['manifest']).read_bytes()).hexdigest() for d in datasets},
         initial_state_bank_sha256=hashlib.sha256((store/'data/captain-pro-800/contract.json').read_bytes()).hexdigest())
+    if ephemeral:
+        PLAN['temporary_inference_only']=step!=c['trainer']['total_training_steps']
     path=HERE/'plan.json'
     if path.exists() and json.loads(path.read_text())!=PLAN:raise RuntimeError('Evaluation plan changed')
     write_json(path,PLAN)
@@ -82,13 +87,17 @@ def progress(stage,**details):
 def preflight():
     from simplevla.eval.captain_pro import load_start
     step=PLAN['update_index']
-    assert step in (10,20,30) or (PLAN['smoke'] and step==6)
     checkpoint=Path(PLAN['checkpoint']);source=Path(PLAN['source_checkpoint'])
     commit=json.loads((source/'commit.json').read_text())
-    pointer=json.loads((source.parent/'inference_model.json').read_text())
-    assert commit['outer_step']==step and pointer['step']==step
-    assert Path(pointer['path']).resolve()==checkpoint.resolve()
-    assert int((source.parent/'latest_checkpointed_iteration.txt').read_text())==step
+    assert commit['outer_step']==step
+    if PLAN.get('temporary_inference_only'):
+        assert commit['kind']=='temporary_inference_only'
+        assert not list((source/'actor').glob('*.pt')), 'Temporary export contains recovery shards'
+    else:
+        pointer=json.loads((source.parent/'inference_model.json').read_text())
+        assert pointer['step']==step
+        assert Path(pointer['path']).resolve()==checkpoint.resolve()
+        assert int((source.parent/'latest_checkpointed_iteration.txt').read_text())==step
     config=json.loads((checkpoint/'config.json').read_text())
     assert config['model_type']=='qwen3_5' and config.get('head_dtype')=='float32'
     for name in ('config.json','preprocessor_config.json','tokenizer_config.json'):
@@ -106,7 +115,8 @@ def preflight():
         files.append(dict(path=p.name,bytes=p.stat().st_size,sha256=h.hexdigest()))
     assert files,'Missing automatic HF export'
     export=dict(source_outer_step=step,source_optimizer_steps=commit['optimizer_steps'],files=files,
-        export='live FSDP state gathered during resumable boundary checkpoint',dtype='bfloat16')
+        export=('live FSDP state gathered for evaluation' if PLAN.get('temporary_inference_only') else
+                'live FSDP state gathered during resumable boundary checkpoint'),dtype='bfloat16')
     write_json(HERE/'export_validation.json',export)
     for d in PLAN['datasets']:
         assert len(CELLS[d['name']])==d['expected']

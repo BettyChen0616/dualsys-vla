@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "cpu_tests": 27,
+  "cpu_tests_seconds": 13.27,
+  "cpu_test_modules": [
+    "simplevla.rl_verl.acceptance.test_contracts",
+    "simplevla.rl_verl.acceptance.test_cancellation",
+    "simplevla.rl_verl.continuation.test_continuation",
+    "simplevla.rl_verl.queued.test_queued"
+  ],
+  "cpu_log_sha256": "0a33d025741854bc3e45eb958c078063afc7b90872a564040dfbcdf22efc85a5",
+  "clean_base_patch_application": "passed",
+  "clean_patched_checkout_files_verified": 1033,
+  "archive_roundtrip_files_verified": 1033,
+  "dualsys_delta_files_verified": 12,
+  "changed_python_files_parsed": 23,
+  "verl_diff_matches_completed_a800_30step": true,
+  "accepted_dualsys_core_files_unchanged": 51,
+  "gpu_training_launched": false,
+  "target_3090_gpu_acceptance": "not performed on A800"
+}
