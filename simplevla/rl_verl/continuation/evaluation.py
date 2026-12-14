@@ -16,8 +16,8 @@ CELLS=None
 def prepare(run_id, step, smoke=False):
     global HERE, PLAN, CELLS
     if not run_id or "/" in run_id or run_id in (".",".."): raise ValueError("Invalid run identity")
-    from ..deployment import HOST
-    if HOST:
+    from ..deployment import HOST, PATHS
+    if HOST or PATHS:
         from ..host_evaluation import prepare as prepare_host
         HERE, PLAN, CELLS = prepare_host(run_id, step, smoke)
         return
@@ -107,8 +107,12 @@ def preflight():
         assert latest>=step if PLAN.get('retained_inference_only') else latest==step
     config=json.loads((checkpoint/'config.json').read_text())
     assert config['model_type']=='qwen3_5' and config.get('head_dtype')=='float32'
-    for name in ('config.json','preprocessor_config.json','tokenizer_config.json'):
+    for name in ('config.json','tokenizer_config.json'):
         assert (checkpoint/name).is_file(),name
+    if not (checkpoint/'preprocessor_config.json').is_file():
+        processor = json.loads((checkpoint/'processor_config.json').read_text())
+        if not processor.get('image_processor'):
+            raise ValueError('Missing checkpoint image processor')
     saved={x['path']:x['bytes'] for x in commit['files']}
     files=[]
     for p in sorted(checkpoint.glob('*.safetensors')):

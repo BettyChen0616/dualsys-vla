@@ -15,7 +15,7 @@ from urllib.request import urlopen
 
 import numpy as np
 
-from simplevla.eval.contract import Cell, read_cells, write_json
+from simplevla.eval.contract import COLUMNS, Cell, read_cells, write_json
 from simplevla.eval.prepare_eval_data import manifest_bytes
 
 HARNESS_REVISION = "de38d6d63b710caf356320a3c046b72b6d299514"
@@ -104,6 +104,26 @@ def load_start(bank, cell):
     return state, row
 
 
+def reference_rows(reference, data, task_metadata):
+    """Accept the original CaPtain TSV and the frozen six-column RL840 manifest."""
+    if data.splitlines()[0:1] != ["\t".join(COLUMNS).encode()]:
+        return list(csv.DictReader(
+            (line for line in data.decode().splitlines() if line and not line.startswith("#")),
+            fieldnames=FIELDS, delimiter="\t",
+        ))
+    cells = read_cells(reference, data)
+    if sha256(manifest_bytes(cells)) != "22b986ac33ca64f7ece100ef2c9f73bbd53023fd9e2723d164eacbf45294150f":
+        raise ValueError("Expected the frozen RL840 evaluation/libero_pro800.tsv")
+    rows = []
+    for cell in cells:
+        meta = task_metadata[cell.suite, cell.task_id]
+        state = meta["states"][str(cell.seed)]
+        rows.append(dict(suite=cell.suite, task_id=cell.task_id, seed=cell.seed,
+                         init_state_file=state["file"], init_state_sha256=state["sha256"],
+                         init_sha256=cell.init_sha256, instruction=meta["instruction"]))
+    return rows
+
+
 def prepare(out, reference_tsv):
     out.mkdir(parents=True, exist_ok=True)
     reference = out / "captain_800.tsv"
@@ -113,12 +133,11 @@ def prepare(out, reference_tsv):
     reference.write_bytes(data)
     manifest = out / "captain_manifest.json"
     download(f"{ARTIFACT_URL}/libero_pro_postask/manifest.json", manifest)
+    if sha256(manifest.read_bytes()) != "fc4056097b7938b5cc16e928fcef9bec3888f0e0ef32855b169701f8a7fde5cf":
+        raise ValueError("CaPtain manifest checksum mismatch")
     selected = json.loads(manifest.read_text())["selected"]
     task_metadata = {(item["suite"], item["task_id"]): item for item in selected}
-    rows = list(csv.DictReader(
-        (line for line in data.decode().splitlines() if line and not line.startswith("#")),
-        fieldnames=FIELDS, delimiter="\t",
-    ))
+    rows = reference_rows(reference, data, task_metadata)
     if len(rows) != 800:
         raise ValueError(f"expected 800 official rows, received {len(rows)}")
 
@@ -136,6 +155,8 @@ def prepare(out, reference_tsv):
             raise ValueError("task list and published manifest disagree")
         requested_seed = next((r["dropped"] for r in meta["replaced"] if r["replacement"] == seed), seed)
         cell = Cell("libero-pro", suite, task, seed, seed, state_hash(state))
+        if row.get("init_sha256") and cell.init_sha256 != row["init_sha256"]:
+            raise ValueError(f"RL840 and CaPtain initial state differ: {cell.key}")
         return cell, {
             "file": relative, "file_sha256": row["init_state_sha256"],
             "state_sha256": cell.init_sha256, "instruction": row["instruction"],

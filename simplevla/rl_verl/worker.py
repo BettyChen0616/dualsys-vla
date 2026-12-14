@@ -7,19 +7,18 @@ from .deployment import HOST
 
 class PhaseWorker(ActorRolloutRefWorker):
     @register(dispatch_mode=Dispatch.ONE_TO_ALL)
-    def stage_native_checkpoint(self, local_path, global_step):
+    def stage_native_checkpoint(self, local_path, global_step, with_export=False):
         from .async_checkpoint import NativeSnapshotWriter
         if not hasattr(self, '_snapshot_writer'):
             self._snapshot_writer = NativeSnapshotWriter()
         writer = self._snapshot_writer
-        writer.begin()
         manager = self.actor.engine.checkpoint_manager
-        manager._simplevla_snapshot_sink = writer.stage
-        try:
-            self.actor.save_checkpoint(local_path, None, global_step, max_ckpt_to_keep=None)
-        finally:
-            del manager._simplevla_snapshot_sink
-        return writer.submit(local_path, torch.distributed.get_rank(), global_step)
+        with writer.capture(manager, local_path, torch.distributed.get_rank(), global_step) as result:
+            if with_export:
+                self.save_final_checkpoint(local_path, global_step)
+            else:
+                self.actor.save_checkpoint(local_path, None, global_step, max_ckpt_to_keep=None)
+        return result
 
     @register(dispatch_mode=Dispatch.ONE_TO_ALL, blocking=False)
     async def update_weights(self, global_steps=None, mode='auto'):

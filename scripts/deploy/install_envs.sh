@@ -5,7 +5,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 : "${DUALSYS_STORE:?Set an absolute writable data directory}"
 case "$DUALSYS_STORE" in /*) ;; *) echo 'DUALSYS_STORE must be absolute' >&2; exit 1;; esac
 cd "$ROOT"
-STAGE=${1:?Use tools, rpent, openpi, train, or kernels-a800}
+STAGE=${1:?Use tools, rpent, openpi, train, sft-a800, or kernels-a800}
 mkdir -p "$DUALSYS_STORE"/{envs,models,data,ckpt,runs,cache}
 export HF_HOME="$DUALSYS_STORE/cache/huggingface" OPENPI_DATA_HOME="$DUALSYS_STORE/cache/openpi"
 export UV_CACHE_DIR="$DUALSYS_STORE/cache/uv"
@@ -41,14 +41,24 @@ openpi)
   GIT_LFS_SKIP_SMUDGE=1 "$UV" sync --frozen
   GIT_LFS_SKIP_SMUDGE=1 "$UV" pip install --python .venv/bin/python -e .
   ;;
+sft-a800)
+  # Do not mix the historical two-GPU SFT environment with the RL kernels.
+  "$UV" venv --python 3.11 "$DUALSYS_STORE/envs/sft-a800"
+  PY="$DUALSYS_STORE/envs/sft-a800/bin/python"
+  "$UV" pip install --python "$PY" --default-index https://download.pytorch.org/whl/cu129 \
+    'torch==2.13.0+cu129' 'torchvision==0.28.0+cu129'
+  "$UV" pip install --python "$PY" -r deployment/sft-a800.txt
+  "$UV" pip check --python "$PY"
+  ;;
 train)
   "$UV" venv --python 3.11 "$DUALSYS_STORE/envs/train"
   PY="$DUALSYS_STORE/envs/train/bin/python"
-  "$UV" pip install --python "$PY" --index-url https://download.pytorch.org/whl/cu129 \
-    'torch==2.13.0+cu129' 'torchvision==0.28.0+cu129'
+  profile=$(cat deployment/default-profile)
+  "$UV" pip install --python "$PY" --default-index https://download.pytorch.org/whl/cu129 \
+    'torch==2.13.0+cu129' 'torchvision==0.28.0+cu129' 'torchaudio==2.11.0+cu129' 'torchcodec==0.16.0+cu129'
   "$UV" pip install --python "$PY" \
     'vllm @ https://github.com/vllm-project/vllm/releases/download/v0.28.0/vllm-0.28.0%2Bcu129-cp38-abi3-manylinux_2_28_x86_64.whl#sha256=8ec943b66a0c6b4351d0778e99d7bacfca5788dd8eedd49425092bacb61c4397' \
-    -r deployment/train-requirements.txt -e code/verl
+    -r deployment/train-requirements.txt -r "deployment/train-$profile.txt" -e code/verl
   "$PY" simplevla/rl_verl/environment/patch_compat.py
   "$UV" pip check --python "$PY"
   ;;

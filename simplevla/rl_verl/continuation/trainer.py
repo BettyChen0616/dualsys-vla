@@ -111,6 +111,8 @@ class ContinuationTrainer(H1Trainer):
                         stop_owned(process)
                 status=json.loads((out/'status.json').read_text())
                 expected=c.simplevla.get('evaluation_smoke_expected',2) if smoke else c.simplevla.get('evaluation_expected',960)
+                if not smoke and step == c.trainer.total_training_steps:
+                    expected = c.simplevla.get('final_evaluation_expected', expected)
                 if status.get('stage')!='completed' or status.get('valid')!=expected:
                     raise RuntimeError('Boundary evaluation did not finish every valid episode')
         finally:

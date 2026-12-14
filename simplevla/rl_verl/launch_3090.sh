@@ -16,7 +16,7 @@ export PYTORCH_ALLOC_CONF=expandable_segments:True
 export SIMPLEVLA_CHECKPOINT_GZIP=0 VLN_AUTO_MERGE_HF=0
 export VLLM_USE_FLASHINFER_SAMPLER=0 VLLM_ALLREDUCE_USE_FLASHINFER=0
 export NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" no_proxy="127.0.0.1,localhost"
-export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
+export __EGL_VENDOR_LIBRARY_FILENAMES="${__EGL_VENDOR_LIBRARY_FILENAMES:-/usr/share/glvnd/egl_vendor.d/10_nvidia.json}"
 RL_CACHE=$(python -c 'import json,sys; from pathlib import Path; c=json.load(open(sys.argv[1])); print(c.get("cache",str(Path(c["storage"])/"cache/rl-verl")))' "$PROFILE")
 export TMPDIR="$RL_CACHE/tmp"
 # Ray appends session/sockets names; Linux AF_UNIX paths must fit 107 bytes.

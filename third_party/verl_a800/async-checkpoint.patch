@@ -1,0 +1,37 @@
+--- a/verl/utils/checkpoint/fsdp_checkpoint_manager.py
++++ b/verl/utils/checkpoint/fsdp_checkpoint_manager.py
+@@ -21,7 +21,9 @@
+ 
+ import torch
+ 
+-def _save_shard(value, path):
++def _save_shard(value, path, snapshot_sink=None):
++    if snapshot_sink is not None:
++        return snapshot_sink(value, path)
+     if os.environ.get("SIMPLEVLA_CHECKPOINT_GZIP") == "1":
+         from simplevla.rl_verl.checkpoint_io import save
+         return save(value, path)
+@@ -247,12 +249,12 @@
+ 
+                 if self.should_save_model:
+                     model_state_dict = self.model.state_dict()
+-                    _save_shard(model_state_dict, model_path)
++                    _save_shard(model_state_dict, model_path, getattr(self, "_simplevla_snapshot_sink", None))
+                     log_with_rank(f"Saved model to {os.path.abspath(model_path)}", rank=self.rank, logger=logger)
+ 
+                 if self.should_save_optimizer:
+                     optimizer_state_dict = self.optimizer.state_dict()
+-                    _save_shard(optimizer_state_dict, optim_path)
++                    _save_shard(optimizer_state_dict, optim_path, getattr(self, "_simplevla_snapshot_sink", None))
+                     log_with_rank(f"Saved optim to {os.path.abspath(optim_path)}", rank=self.rank, logger=logger)
+ 
+                 if self.should_save_extra:
+@@ -261,7 +263,7 @@
+                         "lr_scheduler": lr_scheduler_state_dict,
+                         "rng": self.get_rng_state(),
+                     }
+-                    _save_shard(extra_state_dict, extra_path)
++                    _save_shard(extra_state_dict, extra_path, getattr(self, "_simplevla_snapshot_sink", None))
+                     log_with_rank(f"Saved extra_state to {os.path.abspath(extra_path)}", rank=self.rank, logger=logger)
+ 
+         if self.rank == 0:

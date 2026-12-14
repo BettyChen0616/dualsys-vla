@@ -32,7 +32,7 @@ def run(c):
         ('forward',single+['simplevla.rl_verl.acceptance.forward','--out',str(out/'qwen35_forward.json')]),
         ('fp32-oracle',four+['simplevla.rl_verl.acceptance.fp32_oracle','--out',str(out/'fp32_oracle.json')]),
         ('fsdp',four+['simplevla.rl_verl.acceptance.fsdp','--out',str(out/'matched_fsdp'),
-                     '--export-dir',str(export)]+(['--async-checkpoint'] if HOST else [])),
+                     '--export-dir',str(export)]+(['--async-checkpoint'] if getattr(c.simplevla, 'checkpoint_policy', '').startswith('async_raw') else [])),
         *[(f'gradient-{m}',four+['simplevla.rl_verl.acceptance.full_gradient_oracle','--micro',str(m),
                               '--out',str(out/f'hf_oracle_micro{m}')]) for m in ((micro,) if HOST else (1,4))],
         ('hybrid',single+['simplevla.rl_verl.acceptance.hybrid','--run-id',c.simplevla.run_id,
@@ -64,9 +64,10 @@ def main():
     p.add_argument('--batch-size', type=int, default=32)
     p.add_argument('--rollout-n', type=int, default=8)
     p.add_argument('--total-steps', type=int, default=30)
+    p.add_argument('--micro-batch-size', type=int, choices=(1,) if HOST else (4,), default=1 if HOST else 4)
     a=p.parse_args()
     require_idle()
-    run(build(a.run_id, micro=1 if HOST else 4, total_steps=a.total_steps,
+    run(build(a.run_id, micro=a.micro_batch_size, total_steps=a.total_steps,
               batch_size=a.batch_size, rollout_n=a.rollout_n))
 
 

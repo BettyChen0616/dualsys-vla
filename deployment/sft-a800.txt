@@ -1,0 +1,13 @@
+accelerate==1.15.0
+deepspeed==0.20.2
+transformers==5.19.0
+tokenizers==0.23.3
+triton==3.7.1
+numpy==2.3.5
+pillow==13.0.0
+safetensors==0.8.0
+huggingface_hub==2.5.0
+ninja==1.13.2
+pydantic==2.14.4
+setuptools==84.2.1
+wheel==0.48.0

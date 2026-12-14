@@ -86,11 +86,24 @@ class ContinuationTests(unittest.TestCase):
         self.assertEqual(logger.identity['published_step'],7)
         with self.assertRaises(RuntimeError): logger.log({'rollout/reward_mean':.4},7)
 
+    def legacy_config(self):
+        # Test the historical 6 -> 30 driver independently of any private
+        # run directory or the new deployment's latest-only retention policy.
+        from unittest.mock import patch
+        from omegaconf import OmegaConf
+        from .. import configuration
+        from . import config
+        with patch.object(configuration, 'HOST', {}):
+            parent = configuration.build(config.DEFAULT_PARENT, micro=4, total_steps=6)
+            write_json(self.root/'runs'/config.DEFAULT_PARENT/'resolved_config.json',
+                       OmegaConf.to_container(parent, resolve=True))
+            with patch.object(config, 'STORAGE', self.root), patch.object(configuration, 'PATHS', {}):
+                return config.build()
+
     def test_evaluation_does_not_sleep_an_already_sleeping_engine(self):
         from unittest.mock import Mock,patch
         from .trainer import ContinuationTrainer
-        from .config import build
-        c=build();c.simplevla.run_dir=str(self.root/'run')
+        c=self.legacy_config();c.simplevla.run_dir=str(self.root/'run')
         trainer=ContinuationTrainer.__new__(ContinuationTrainer)
         trainer.config=c;trainer.global_steps=6
         trainer.train_dataloader=Mock();trainer.train_dataloader.state_dict.return_value={'cursor':192}
@@ -109,10 +122,9 @@ class ContinuationTests(unittest.TestCase):
         self.assertTrue((out/'training_state_preserved.json').is_file())
 
     def test_cadence_and_numerical_implementation_unchanged(self):
-        from .config import build
         from .trainer import ContinuationTrainer
         from ..trainer_adapter import H1Trainer
-        c=build()
+        c=self.legacy_config()
         self.assertEqual([s for s in range(7,31) if s%c.trainer.save_freq==0],[10,20,30])
         self.assertEqual(c.simplevla.checkpoint_policy,'evaluation_boundaries')
         self.assertIs(ContinuationTrainer._update_actor,H1Trainer._update_actor)

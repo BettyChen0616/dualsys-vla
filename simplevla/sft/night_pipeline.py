@@ -82,7 +82,13 @@ class Pipeline:
                     'TRITON_CACHE_DIR':self.run['triton_cache'],
                     'CUDA_MODULE_LOADING':'LAZY', 'NO_PROXY':'localhost,127.0.0.1',
                     'no_proxy':'localhost,127.0.0.1',
-                    '__EGL_VENDOR_LIBRARY_FILENAMES':'/usr/share/glvnd/egl_vendor.d/10_nvidia.json'}
+                    '__EGL_VENDOR_LIBRARY_FILENAMES':os.environ.get('__EGL_VENDOR_LIBRARY_FILENAMES', '/usr/share/glvnd/egl_vendor.d/10_nvidia.json')}
+        if self.run.get('recipe') == 'a800-sft554':
+            for name in ('NCCL_P2P_DISABLE', 'NCCL_IB_DISABLE'):
+                if name not in os.environ:
+                    self.env.pop(name, None)
+                else:
+                    self.env[name] = os.environ[name]
         self.env.pop('CUDA_VISIBLE_DEVICES', None)
         signal.signal(signal.SIGTERM, self.stop)
         signal.signal(signal.SIGINT, self.stop)

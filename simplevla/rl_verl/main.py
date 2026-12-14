@@ -39,18 +39,28 @@ def main():
     if committed.exists() and (not path.exists() or json.loads(path.read_text())!=resolved):
         raise RuntimeError('Committed run configuration differs; refusing to overwrite')
     write_json(path,resolved)
+    from .deployment import HOST, PATHS
+    # The sampler imports Ray. Verify the installed environment first, before
+    # Ray can add its vendored packages to the import path.
+    if not args.resolve_only:
+        if PATHS:
+            from .host_entry import require_idle
+            require_idle()
+        from .preflight import preflight
+        preflight(c,out)
+    if PATHS and args.total_steps == 30 and args.batch_size == 32 and args.rollout_n == 8:
+        from .continuation.schedule import build_schedule, check_historical_schedule
+        schedule = build_schedule(c, preview=True)
+        print('Historical A800 schedule SHA256', check_historical_schedule(schedule))
     if args.resolve_only:
         print(out/'resolved_config.json');return
-    from .preflight import preflight
-    preflight(c,out)
     import ray
     from verl.trainer.main_ppo import TaskRunner,run_ppo
     from verl.trainer.ppo.ray_trainer import Role
     from verl.single_controller.ray import RayWorkerGroup
     from .trainer_adapter import H1Trainer
     from .worker import PhaseWorker
-    from .deployment import HOST
-    if HOST:
+    if HOST or PATHS:
         from .host_trainer import HostTrainer as H1Trainer
         from .continuation.worker import ContinuationWorker as PhaseWorker
     class Runner(TaskRunner):

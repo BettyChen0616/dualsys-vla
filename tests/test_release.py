@@ -14,7 +14,7 @@ def test_acceptance_preserves_requested_contract(tmp_path):
     from simplevla.rl_verl.acceptance import host_suite
     for host, micro in (({'name':'3090'}, 1), ({}, 4)):
         out = tmp_path/str(micro)
-        c = NS(simplevla=NS(run_dir=str(out), project_root=str(ROOT), run_id='release-test'),
+        c = NS(simplevla=NS(run_dir=str(out), project_root=str(ROOT), checkpoint_policy='async_raw_each_step', run_id='release-test'),
                trainer=NS(default_local_dir=str(out/'ckpt'), total_training_steps=30),
                data=NS(train_batch_size=32),
                actor_rollout_ref=NS(actor=NS(ppo_micro_batch_size_per_gpu=micro), rollout=NS(n=8)))
@@ -29,7 +29,7 @@ def test_acceptance_preserves_requested_contract(tmp_path):
             assert cmd[cmd.index('--batch-size')+1] == '32'
             assert cmd[cmd.index('--rollout-n')+1] == '8'
         assert seal[seal.index('--micro')+1] == str(micro)
-        assert ('--async-checkpoint' in fsdp) == bool(host)
+        assert '--async-checkpoint' in fsdp
         gradients = [x for x in commands if 'simplevla.rl_verl.acceptance.full_gradient_oracle' in x]
         assert [x[x.index('--micro')+1] for x in gradients] == (['1'] if host else ['1','4'])
 
@@ -77,3 +77,45 @@ def test_configure_preserves_virtualenv_interpreter(tmp_path):
     settings = json.loads((tmp_path/'config/rl.json').read_text())
     assert settings['python'] == str(executable)
     assert settings['python'] != str(executable.resolve())
+
+
+def test_a800_config_preserves_egl_and_trainer_selection(tmp_path):
+    import subprocess
+    import sys
+    data = tmp_path / 'train.jsonl'
+    data.touch()
+    out = tmp_path / 'local'
+    driver = tmp_path / 'driver with spaces'
+    vendor = driver / '10_nvidia.json'
+    subprocess.run([sys.executable, ROOT/'scripts/deploy/configure.py', '--profile', 'a800',
+                    '--store', tmp_path, '--out', out, '--cuda-home', tmp_path/'cuda',
+                    '--rl-model', tmp_path/'model', '--sft-data', data,
+                    '--egl-library-path', driver, '--egl-vendor-file', vendor], check=True)
+    script = '''set -eu
+    export SIMPLEVLA_RL_HOST_CONFIG=previous
+    export LD_LIBRARY_PATH=/previous
+    source "$1"
+    test -z "${SIMPLEVLA_RL_HOST_CONFIG:-}"
+    test "$SIMPLEVLA_RL_PATHS" = "$2/rl.json"
+    test "$LD_LIBRARY_PATH" = "$3:/previous"
+    test "$__EGL_VENDOR_LIBRARY_FILENAMES" = "$4"
+    '''
+    subprocess.run(['bash', '-c', script, 'check', out/'env.sh', out, driver, vendor], check=True)
+    assert json.loads((out/'rl.json').read_text())['egl_library_path'] == str(driver)
+    assert json.loads((out/'collection.json').read_text())['egl_vendor_file'] == str(vendor)
+    sft = json.loads((out/'sft.json').read_text())
+    assert sft['train_gpus'] == [0, 1] and sft['optimizer']['accumulation'] == 3
+    assert sft['optimizer']['name'] == 'adamw_torch' and sft['epochs'] == 10
+    assert sft['train_python'].endswith('/sft-a800/bin/python')
+
+
+def test_a800_rejects_mismatched_acceptance_before_gpu_use(monkeypatch):
+    import sys
+    from simplevla.rl_verl.acceptance import host_suite
+    from simplevla.rl_verl import host_entry
+    monkeypatch.setattr(host_suite, 'HOST', {})
+    monkeypatch.setattr(host_entry, 'require_idle', lambda: pytest.fail('unexpected GPU probe'))
+    monkeypatch.setattr(sys, 'argv', ['host_suite', '--run-id', 'a800-check', '--micro-batch-size', '1'])
+    with pytest.raises(SystemExit) as error:
+        host_suite.main()
+    assert error.value.code == 2

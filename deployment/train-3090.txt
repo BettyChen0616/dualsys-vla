@@ -1,0 +1,6 @@
+ninja==1.13.2
+setuptools==79.0.1
+wheel==0.47.0
+pillow==12.3.0
+pydantic==2.13.5
+deepspeed==0.20.1
