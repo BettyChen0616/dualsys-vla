@@ -1,0 +1,10 @@
+{
+  "handoff_commit": "56c5c24950bbfd91efd436a5520e3a706aa6c1cf",
+  "verified_source_files": 1033,
+  "verl_base": "60c9749c82cedacf968ba28acdef2f4ba023e5e7",
+  "local_differences": [
+    "verl/workers/rollout/llm_server.py"
+  ],
+  "reason": "Retain the existing bounded cancellation cleanup with load-balancer release and Ray cancellation in finally.",
+  "merged_diff_sha256": "6608bbec3bf33f288b2da29fde5a827eb440c004ca25293eaba6a57e0b5c9717"
+}

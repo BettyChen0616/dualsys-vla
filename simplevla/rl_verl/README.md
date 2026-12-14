@@ -1,5 +1,7 @@
 # SimpleVLA / pinned P13 verl
 
+> 本页保留历史实验与交接记录。2026-12-14 的从零安装、可迁移路径、两套分支和当前启动命令以[最新部署指南](../../docs/deployment/README.md)为准。当前 3090 代码已包含正式 RL、异步恢复与每5步评测；下文的“待实现/待适配”描述属于当时状态。
+
 四卡正确性优先实现：FSDP1 DP4 + vLLM TP4 单 replica，GPU0–3。H1 agent/runtime 沿用原实现，native vLLM 只替换 token 运输。
 
 ```bash

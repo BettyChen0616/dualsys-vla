@@ -37,10 +37,10 @@ def fsync_dir(path):
     finally: os.close(fd)
 
 
-def publish(pending, final, metadata):
+def publish(pending, final, metadata, require_export=True):
     pending,final=Path(pending),Path(final)
     if final.exists(): raise RuntimeError('Refusing to overwrite a committed recovery point')
-    validate_export(pending)
+    if require_export: validate_export(pending)
     for kind in ('model','optim','extra_state'):
         for rank in range(4):
             p=pending/'actor'/f'{kind}_world_size_4_rank_{rank}.pt'
@@ -60,9 +60,10 @@ def publish(pending, final, metadata):
     with tmp.open('w') as f:
         f.write(str(metadata['outer_step']));f.flush();os.fsync(f.fileno())
     tmp.replace(final.parent/'latest_checkpointed_iteration.txt')
-    write_json(final.parent/'inference_model.json',dict(step=metadata['outer_step'],
-               path=str(final/'actor/huggingface'),dtype='bfloat16',format='safetensors'))
-    with (final.parent/'inference_model.json').open('rb') as f: os.fsync(f.fileno())
+    if require_export:
+        write_json(final.parent/'inference_model.json',dict(step=metadata['outer_step'],
+                   path=str(final/'actor/huggingface'),dtype='bfloat16',format='safetensors'))
+        with (final.parent/'inference_model.json').open('rb') as f: os.fsync(f.fileno())
     fsync_dir(final.parent)
     return validate_checkpoint(final)
 

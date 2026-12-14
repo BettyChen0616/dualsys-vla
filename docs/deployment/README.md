@@ -1,0 +1,209 @@
+# 从零配置与完整实验流程
+
+2026-12-14，北京时间。下列命令从仓库根目录执行。先阅读 [3090](3090.md) / [A800](a800.md) 分工；采集、SFT、RL 分阶段使用 GPU，不要同时启动重叠的实验。
+
+## 1. 源码与环境
+
+系统需要 Linux x86_64、Git/Git LFS、Python3、C/C++ 编译工具、支持 CUDA 12.9 的 NVIDIA 驱动，以及可用的 NVIDIA EGL。先记录 `nvidia-smi`、`nvidia-smi topo -m`、`free -h`、`df -h`；驱动或 EGL 有问题先修复。大文件盘建议至少预留 300 GiB，再按采集视频和保留 checkpoint 数量增加。
+
+```bash
+git clone --branch release/3090 https://github.com/BettyChen0616/dualsys-vla.git
+# A800 改为 --branch release/a800；不要在正在运行的 checkout 上切换分支。
+cd dualsys-vla
+export DUALSYS_ROOT="$PWD"
+export DUALSYS_STORE=/absolute/path/to/dualsys-storage
+export TZ=Asia/Shanghai
+export NO_PROXY=localhost,127.0.0.1,::1
+export no_proxy="$NO_PROXY"
+python3 scripts/deploy/bootstrap.py
+bash scripts/deploy/install_envs.sh tools
+export PATH="$DUALSYS_STORE/envs/tools/bin:$PATH"
+export HF_HOME="$DUALSYS_STORE/cache/huggingface"
+export OPENPI_DATA_HOME="$DUALSYS_STORE/cache/openpi"
+hf auth login
+bash scripts/deploy/install_envs.sh rpent
+bash scripts/deploy/install_envs.sh openpi
+bash scripts/deploy/install_envs.sh train
+```
+
+`bootstrap.py` 下载所有固定子模块，并从仓库内 bundle 恢复 `code/verl`、应用本硬件补丁；已有目录版本不一致时停止，不覆盖本地修改。它不加载 CUDA。也可先 `git submodule update --init --recursive`，但仍需 bootstrap 恢复 verl。安装 RPent 时生成本地 file URL override，RLinf/LIBERO/SAM 等依赖均取自本仓库下面，不克隆到旧机兄弟目录。
+
+三个环境独立：`$DUALSYS_STORE/envs/rpent` 用于仿真/SAM；`openpi/.venv` 用于官方 π0.5；`$DUALSYS_STORE/envs/train` 用于 Qwen 推理与训练。RPent 的 torch 2.7.1 / NumPy1 与训练的 torch2.13 / NumPy2 不混装。版本依据见 [3090 实装记录](../../deployment/3090-runtime-versions.json) 和 A800 `simplevla/rl_verl/environment.freeze.txt`。后者是历史快照，不应直接向 RPent 环境安装。
+
+新机器安装命令尚未替代实机验收。如果固定 wheel 不可访问，使用相同版本、相同校验值的镜像/缓存；不要静默升级 Torch、vLLM 或 Transformers。Git/HF/编译下载需要可用网络；代理按目标机设置，token 只在交互终端输入。
+
+### 编译 Qwen3.5 算子
+
+3090 使用已有的 SM86 构建工具，它下载带 SHA256 的 CUDA12.9 编译组件，在独立 overlay 中编译，训练基础环境只读：
+
+```bash
+python3 -m simplevla.sft.kernels.prepare \
+  --root "$DUALSYS_STORE/envs/train-kernels" \
+  --base-python "$DUALSYS_STORE/envs/train/bin/python" \
+  --uv "$DUALSYS_STORE/envs/tools/bin/uv" --jobs 4
+export TRAIN_PY="$DUALSYS_STORE/envs/train-kernels/venv/bin/python"
+export CUDA_HOME="$DUALSYS_STORE/envs/train-kernels/cuda-12.9"
+```
+
+不要在发布安装时加 `--qwen-only-fa2`，使用完整 FA2 构建。A800 使用目标机 CUDA12.9 toolkit 和 SM80：
+
+```bash
+export CUDA_HOME=/absolute/path/to/cuda-12.9
+bash scripts/deploy/install_envs.sh kernels-a800
+export TRAIN_PY="$DUALSYS_STORE/envs/train/bin/python"
+```
+
+两者均启用 FA2 2.8.3.post2、FLA/fla-core 0.6.1、causal-conv1d 1.7.0。构建成功还需前向、反向和真实路由验收；不要复制另一架构的 `.so`。新机器单独生成 runtime lock，不沿用仓库中的旧机器哈希。
+
+## 2. 下载模型、资产与公开数据
+
+```bash
+"$DUALSYS_STORE/envs/rpent/bin/libero-download-assets" --skip-existing
+"$DUALSYS_STORE/envs/rpent/bin/liberopro-download-assets" --skip-existing
+hf download facebook/sam3 sam3.pt --local-dir "$DUALSYS_STORE/models/sam3"
+export PI_CHECKPOINT="$(openpi/.venv/bin/python -c 'from openpi.shared import download; print(download.maybe_download("gs://openpi-assets/checkpoints/pi05_libero"))')"
+
+# 3090 选 2B；A800 选 4B；单卡小模型实验可选 0.8B。
+hf download Qwen/Qwen3.5-2B --local-dir "$DUALSYS_STORE/models/Qwen3.5-2B"
+# hf download Qwen/Qwen3.5-4B --local-dir "$DUALSYS_STORE/models/Qwen3.5-4B"
+
+hf download Janechen525/dualsys-vla-sft554 --repo-type dataset \
+  --local-dir "$DUALSYS_STORE/data/sft554"
+"$DUALSYS_STORE/envs/train/bin/python" "$DUALSYS_STORE/data/sft554/materialize.py"
+hf download Janechen525/dualsys-vla-rl840 --repo-type dataset \
+  --revision 740a98ede5ae937eff55fb895618560b9feab570 \
+  --local-dir "$DUALSYS_STORE/data/rl840"
+CUDA_VISIBLE_DEVICES='' "$DUALSYS_STORE/envs/rpent/bin/python" \
+  "$DUALSYS_STORE/data/rl840/verify_tasks.py"
+```
+
+下载后保留 HF snapshot/revision、SHA256SUMS 和模型哈希。SFT554 的物化脚本验证压缩包、所有图像，生成 `train.local.jsonl`，不要直接训练含相对图像路径的 portable `train.jsonl`。
+
+A800 可直接下载已训练的 H1 4B 起点；3090 使用自己训练的 2B checkpoint，或单独复制已有 SFT756 epoch4 权重：
+
+```bash
+# 仅在使用该 4B 起点时下载。
+hf download Janechen525/dualsys-vla-qwen35-4b-sft554 \
+  --local-dir "$DUALSYS_STORE/models/qwen35-4b-sft554"
+```
+
+## 3. 生成本机配置
+
+以下 3090 示例先把 `--rl-model` 指向将要使用的 SFT checkpoint。生成配置不会训练或加载模型；正式验收前该路径必须包含完整模型和 processor。
+
+```bash
+python3 scripts/deploy/configure.py --profile 3090 \
+  --store "$DUALSYS_STORE" --cuda-home "$CUDA_HOME" --train-python "$TRAIN_PY" \
+  --pi-checkpoint "$PI_CHECKPOINT" \
+  --rl-model "$DUALSYS_STORE/ckpt/sft-3090/checkpoint-REPLACE" \
+  --sft-data "$DUALSYS_STORE/data/sft554/train.local.jsonl" \
+  --allow-legacy-task-holdout
+source .local/deployment/env.sh
+```
+
+A800 改成 `--profile a800`，`--rl-model "$DUALSYS_STORE/models/qwen35-4b-sft554"`；base 默认自动选 4B。使用自己的新数据时传真实 `--sft-data` 并去掉 `--allow-legacy-task-holdout`。该开关只复现 SFT554 已公布的 LIBERO90 任务级保留集例外；**绝不允许 LIBERO160 的初态 key/hash 泄漏**，默认关闭。数据集变化或 checkpoint 选好后，以新 `--out .local/<name>` 生成新的冻结配置，避免覆盖已运行实验。
+
+生成的 `env.sh`、`sft.json`、`rl.json`、`collection.json`、`screening.json` 在 `.local/`，不提交 Git。路径集中可审阅；`configure.py` 不修改模型或下载资产。
+
+## 4. 数据合成
+
+当前主入口采集 LIBERO-PRO 的 16 suite / 160 task，目标 1,600 条独立成功，不是 1,600 次尝试。H1、20 turn、短400/长600步、600秒；Qwen27 temperature0、thinking=false。LIBERO 原始130任务采集入口仍在 `simplevla/sft/collect.py`，历史详细协议见 [数据交接](../data_sft_handoff.md)；不要把两类数据的 seed/任务清单混用。
+
+```bash
+hf download Qwen/Qwen3.8-27B --revision 37561816e66b5b9153b1b64c10968c18c1e6f4a0 \
+  --local-dir "$DUALSYS_STORE/models/Qwen3.8-27B"
+python3 scripts/deploy/assets.py verify-teacher --host-config "$DUALSYS_DEPLOYMENT/collection.json"
+export PRO_BANK="$DUALSYS_STORE/data/pro1600-bank"
+python3 scripts/deploy/assets.py pro-sources --bank "$PRO_BANK"
+"$RPENT_PY" -m simplevla.sft.pro_data --bank "$PRO_BANK" \
+  --exclusion-manifest docs/collection_pro1600/captain-pro800-state-hashes.json
+"$RPENT_PY" -m simplevla.sft.pro_physics_check --bank "$PRO_BANK"
+# 真环境 smoke 生成本机 front/wrist 帧；在指定空闲渲染卡执行。
+CUDA_VISIBLE_DEVICES=4 "$RPENT_PY" -m simplevla.sft.pro_smoke \
+  --bank "$PRO_BANK" --out "$DUALSYS_DEPLOYMENT/runtime-smoke"
+"$RPENT_PY" -m simplevla.sft.collect_pro --bank "$PRO_BANK" \
+  --out "$DUALSYS_STORE/runs/pro1600" --host-config "$DUALSYS_DEPLOYMENT/collection.json" \
+  --pilot-attempts 16
+# 检查试采后，原命令去掉 --pilot-attempts 16，从同一个 journal 接着采。
+```
+
+A800 smoke 使用空闲 GPU2，collection 默认 planner0、工具1、环境2/3，共32槽位，须目标机压测。3090 使用 GPU0–4 共16槽位，不使用 GPU5。slot 是滑动队列，一条结束即补位。
+
+保留 seed1–10 和 CaPtain800 的实际状态哈希；先11–20，再21–49补采。`accepted.jsonl` 只收 strict success + 最终stop + 完整图像/参数/视频 + 无协议错误的候选；曾达到成功但最终没有正确stop不入选。`status.json`、`coverage.json`、`journal.jsonl`、原始 MP4 和轨迹用于分析，基础设施故障单列。候选仍需要检查可见证据和推理合理性。详见 [数据契约](../collection_pro1600/README.md)。
+
+## 5. 整理数据与全参 SFT
+
+新采数据使用统一导出；多个 teacher 的 accepted 索引可同时传入：
+
+```bash
+"$RPENT_PY" -m simplevla.sft.prepare_accepted \
+  --indices "$DUALSYS_STORE/runs/pro1600/accepted.jsonl" \
+  --bank "$PRO_BANK" --validation "$DUALSYS_STORE/data/rl840/evaluation/libero160.tsv" \
+  --out "$DUALSYS_STORE/data/sft-new"
+```
+
+输出 JSONL、去重图像、源轨迹索引、评测清单和审计报告。审核重点：有效的子任务推进/恢复、正确stop、SAM→move_to坐标、重复无进展片段；不要根据未来图像修改过去决策。已有公开 SFT554 可跳过新采/导出。
+
+生成对应 `sft.json` 后，先在 CPU 审核所有样本的图像、模板、长度和监督 mask，再启动训练：
+
+```bash
+CUDA_VISIBLE_DEVICES='' "$TRAIN_PY" scripts/deploy/audit_sft.py --settings "$DUALSYS_DEPLOYMENT/sft.json"
+"$RPENT_PY" -m simplevla.sft.night_pipeline --settings "$DUALSYS_DEPLOYMENT/sft.json"
+```
+
+默认10epoch、每epoch自动LIBERO160；以配置中的 `epochs` 调整，启动后不要改变冻结配置。每轮保存推理权重，只保留最新optimizer用于恢复；没有自动续接其他实验。暂停用配置 `stop_files` 中的 STOP 文件，确认状态为 paused 后移除该文件，用同一命令续跑。训练权重在 `$DUALSYS_STORE/ckpt/sft-<profile>/`；日志、`metrics.jsonl`、`epoch-*.json`、`eval-epoch-*` 见配置 `out`。
+
+SFT554→2B/4B 的模板、tokenizer必须分别审核，不能沿用另一尺寸 token audit。当前 loader 默认拒绝 LIBERO90 保留任务；公开554的显式例外只影响任务级规则，状态级评测隔离保持不变。
+
+## 6. 难度过滤
+
+使用选定 SFT 权重冻结 pass@4：130task × 50初态 × 4生成，共26,000次尝试；四个主suite完成后再采LIBERO90。0/4和4/4不入mixed集合；保留1–3/4，再从RL清单排除init40–43和评测hash。
+
+```bash
+"$RPENT_PY" -m simplevla.rl.prepare \
+  --checkpoint /absolute/path/to/chosen-sft-checkpoint \
+  --policy-version my-sft-checkpoint-ID \
+  --validation "$DUALSYS_STORE/data/rl840/evaluation/libero160.tsv" \
+  --rollout-config "$DUALSYS_DEPLOYMENT/screening.json" \
+  --out "$DUALSYS_STORE/runs/pass4-new"
+cd "$DUALSYS_STORE/runs/pass4-new/source_snapshot"
+"$RPENT_PY" -m simplevla.rl.collect --config ../settings.json \
+  --manifest ../manifest.tsv --out ../collection
+cd "$DUALSYS_ROOT"
+```
+
+产物为 `selected_mixed.tsv`、`rl_train.tsv` 和逐组统计；用同一冻结源码/命令恢复。筛选的旧轨迹不能作为新策略的on-policy rollout。**当前 verl 复现配置固定 RL840 的 SHA256 和840行**：可直接使用公开RL840；新筛出的不同规模/内容需在新实验中更新 dataset/contracts 的冻结检查与采样器验收，不得只重命名新文件替换旧manifest。`simplevla/rl/` 的历史两卡训练数值契约不同，不是当前四卡GRPO的推荐入口。
+
+## 7. GRPO 验收、训练与恢复
+
+先为实际选择的 SFT checkpoint 生成新配置并 source。四卡必须空闲；登录只保存本地凭据：
+
+```bash
+"$TRAIN_PY" -m swanlab login
+# 冻结本机依赖与真实算子路由，不复制仓库中的旧 runtime-lock。
+"$TRAIN_PY" -m simplevla.rl_verl.runtime --freeze
+# 3090：先解析，再以完全相同的32×8/micro1/30step配置验收。
+bash scripts/deploy/rl.sh --run-id grpo30-new --batch-size 32 --rollout-n 8 --total-steps 30
+bash scripts/deploy/rl.sh --run-id grpo30-new --batch-size 32 --rollout-n 8 --total-steps 30 --accept
+bash scripts/deploy/rl.sh --run-id grpo30-new --batch-size 32 --rollout-n 8 --total-steps 30 --launch
+```
+
+A800命令见 [A800指南](a800.md)。验收包含2/4/6图运输、FP32参考、FSDP梯度、TP4概率与更新、权重同步、工具环境、保存/恢复。32×8必须用32×8证据，不能拿8×4替代。每个stage日志在 `runs/<run-id>/acceptance/`；失败先检查对应log，使用新run目录重验，不伪造gates。
+
+RL指标记录到 SwanLab `simplevla-rl-verl`，横轴outer step。30step实验的输入、源码、环境、硬件、采样器均冻结；新机器/新checkpoint/新micro需要新验收。断点恢复使用同一配置、run-id和最新已原子提交的恢复点；重复训练命令自动恢复，HF推理目录不含完整optimizer/RNG。不要删除正在写盘的临时恢复目录。
+
+3090每5步自动评测LIBERO160，评测结束继续训练；PRO800单独做，保持原CaPtain800起点。A800本分支仍保留原保存策略，迁入新策略由目标机另验。
+
+## 8. 独立评测与交接产物
+
+服务入口 `simplevla.eval.serve`；评测入口 `simplevla.eval.evaluate`。先冻结PRO800的原始状态，不能拿PRO1600的eval清单替代：
+
+```bash
+"$RPENT_PY" -m simplevla.eval.captain_pro \
+  --reference-tsv "$DUALSYS_STORE/data/rl840/evaluation/libero_pro800.tsv" \
+  --out "$DUALSYS_STORE/data/captain-pro800"
+```
+
+LIBERO160使用RL840包内 `evaluation/libero160.tsv`；PRO使用生成bank的manifest和 `--initial-state-bank`。预算保持H1/20turn/400或600步；并行度和服务GPU显式指定，完整例子见 [eval README](../../simplevla/eval/README.md)。step30→20→10→SFT起点的顺序队列入口为 `simplevla.eval.checkpoint_queue`，在配置中提供各模型绝对路径。
+
+交接保留：代码tag、硬件profile、本机配置、真实runtime lock、模型revision/hash、数据与评测manifest/hash、验收记录、SwanLab run链接、最新原生恢复点及HF导出。历史文档中的绝对路径仅用于查证原实验，不作为新机默认路径。

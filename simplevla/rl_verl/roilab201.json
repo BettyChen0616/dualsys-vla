@@ -1,0 +1,37 @@
+{
+  "name": "roilab201-four-3090",
+  "gpus": [0, 1, 2, 3],
+  "envs": 32,
+  "vllm_memory_fraction": 0.30,
+  "model": "/mnt/disk1/cs25-chenjy/ckpt/sft756_20261212/qwen35-2b/checkpoint-3568",
+  "manifest": "/mnt/disk1/cs25-chenjy/data/dualsys-vla-rl840/manifest.tsv",
+  "storage": "/mnt/disk1/cs25-chenjy/data",
+  "checkpoints": "/mnt/disk1/cs25-chenjy/ckpt",
+  "verl": "/mnt/disk3/cs25-chenjy/agentic-vla/code/verl-simplevla-3090",
+  "python": "/mnt/disk1/cs25-chenjy/.cache/rl-verl-qwen35-3090/bin/python",
+  "cuda_home": "/mnt/disk1/cs25-chenjy/.cache/sft-kernel-check-20261211/cuda-12.9",
+  "env_python": "/mnt/disk3/cs25-chenjy/miniconda3/envs/rpent/bin/python",
+  "openpi_root": "/mnt/disk3/cs25-chenjy/openpi-main",
+  "pi_checkpoint": "/home/cs25-chenjy/.cache/openpi/openpi-assets/checkpoints/pi05_libero",
+  "sam_checkpoint": "/mnt/disk3/cs25-chenjy/agentic-vla/rpent/checkpoints/sam3/sam3.pt",
+  "egl_library_path": "/usr/lib/x86_64-linux-gnu",
+  "runtime_lock": "/mnt/disk1/cs25-chenjy/data/runs/rl3090-development-20261212/runtime-lock.json",
+  "fixture_source": "/mnt/disk1/cs25-chenjy/data/006_sft_v6_756/train.jsonl",
+  "protected_runs": [
+    "/mnt/disk1/cs25-chenjy/data/runs/sft756_20261212/qwen35-2b",
+    "/mnt/disk1/cs25-chenjy/data/runs/sft756_20261212/qwen35-08b-long-gpu0",
+    "/mnt/disk1/cs25-chenjy/data/runs/sft756_20261212/qwen35-08b-long-gpu1",
+    "/mnt/disk1/cs25-chenjy/data/runs/sft756_20261212/qwen35-08b-long-gpu2",
+    "/mnt/disk1/cs25-chenjy/data/runs/sft756_20261212/qwen35-08b-long-gpu3"
+  ],
+  "evaluation_manifests": [
+    {
+      "path": "/mnt/disk1/cs25-chenjy/data/dualsys-vla-rl840/evaluation/libero160.tsv",
+      "sha256": "512af63b1ac5e14acaac1b60dba222c3bc77d17828967eb6c3b2a93f802b2030"
+    },
+    {
+      "path": "/mnt/disk1/cs25-chenjy/data/dualsys-vla-rl840/evaluation/libero_pro800.tsv",
+      "sha256": "22b986ac33ca64f7ece100ef2c9f73bbd53023fd9e2723d164eacbf45294150f"
+    }
+  ]
+}

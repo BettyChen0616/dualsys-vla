@@ -20,7 +20,7 @@ def serving(config, directory):
         "--pi-checkpoint", config["pi_checkpoint"], "--vllm-port", str(config["vllm_port"]),
         "--sam-port", str(config["sam_port"]), "--openpi-port", str(config["pi_port"]),
         "--max-num-seqs", str(config["parallel"]), "--max-model-len", "8192",
-        "--gpu-memory-utilization", "0.80", "--start-timeout", "900",
+        "--gpu-memory-utilization", str(config.get("gpu_memory_utilization", .80)), "--start-timeout", "900",
         "--flashinfer-py311-overlay", "--logs", str(directory / "services")]
     write_json(directory / "command.json", command)
     logfile = directory / "serve.log"

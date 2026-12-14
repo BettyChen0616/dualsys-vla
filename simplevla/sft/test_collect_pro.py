@@ -146,5 +146,26 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(run.storage_headroom(), ('paused_low_disk', 11))
 
 
+class HostTests(unittest.TestCase):
+    def test_weighted_physical_gpu_slots_and_standalone_mode(self):
+        rows = [Cell('libero-pro', f'libero_{base}_{variant}', task, 11, 11, 'a' * 64)
+                for base in ('spatial', 'object', 'goal', '10')
+                for variant in ('swap', 'object', 'lan', 'task') for task in range(10)]
+        slots = [0, 0, 1, 1, 2, 2, 3, 3] + [4] * 8
+        with tempfile.TemporaryDirectory() as temp, \
+             patch('simplevla.sft.collect_pro.read_cells', return_value=rows), \
+             patch('simplevla.sft.collect_pro.sha', return_value='a' * 64), \
+             patch('simplevla.sft.collect_pro.read_result', return_value={'excluded': []}):
+            run = Collection(Path(temp), Path('/bank'), config=dict(
+                planner_gpus=[0, 1, 2, 3], sam_gpu=4, pi_gpu=4, render_slots=slots))
+            self.assertIsNone(run.prior)
+            self.assertEqual(run.gpus, [0, 1, 2, 3, 4])
+            self.assertEqual(run.plan['parallel'], 16)
+            self.assertEqual(run.plan['vllm_max_num_seqs'], 16)
+            self.assertEqual(run.plan['render_slots'], slots)
+            with self.assertRaisesRegex(ValueError, 'Unknown host settings'):
+                Collection(Path(temp), Path('/bank'), config={'temperature': 1})
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,2 @@
+# Exact upstream patch artifacts include whitespace-only context lines.
+*.patch whitespace=-blank-at-eol,-blank-at-eof

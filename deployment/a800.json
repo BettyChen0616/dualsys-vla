@@ -1,0 +1,19 @@
+{
+  "profile": "a800",
+  "model_size": "4B",
+  "gpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "rl_batch": 32,
+  "rl_n": 8,
+  "rl_micro": 4,
+  "cuda_arch": "8.0",
+  "sft_zero": 3,
+  "sft_accumulation": 1,
+  "sft_epochs": 10,
+  "rl_steps": 30,
+  "status": "A800 patch preserved; this release requires target-machine validation"
+}

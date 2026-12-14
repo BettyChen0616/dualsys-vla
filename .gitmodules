@@ -1,0 +1,24 @@
+[submodule "rpent"]
+	path = rpent
+	url = https://github.com/RLinf/RPent.git
+[submodule "openpi"]
+	path = openpi
+	url = https://github.com/Physical-Intelligence/openpi.git
+[submodule "code/x-as-policies"]
+	path = code/x-as-policies
+	url = https://github.com/google-research/x-as-policies.git
+[submodule "code/RLinf"]
+	path = code/RLinf
+	url = https://github.com/RLinf/RLinf.git
+[submodule "code/LIBERO"]
+	path = code/LIBERO
+	url = https://github.com/RLinf/LIBERO.git
+[submodule "code/LIBERO-PRO"]
+	path = code/LIBERO-PRO
+	url = https://github.com/RLinf/LIBERO-PRO.git
+[submodule "code/rpent-openpi"]
+	path = code/rpent-openpi
+	url = https://github.com/RLinf/openpi.git
+[submodule "code/sam3"]
+	path = code/sam3
+	url = https://github.com/RLinf/sam3.git

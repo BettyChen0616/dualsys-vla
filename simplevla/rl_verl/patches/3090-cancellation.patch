@@ -1,0 +1,49 @@
+diff --git a/verl/workers/rollout/llm_server.py b/verl/workers/rollout/llm_server.py
+index f9e0080..d23fbcc 100644
+--- a/verl/workers/rollout/llm_server.py
++++ b/verl/workers/rollout/llm_server.py
+@@ -199,14 +199,16 @@ class LLMServerClient:
+             TokenOutput | DiffusionOutput: token or diffusion output
+         """
+         server_id, server = await self._acquire_server(request_id)
++        generation_id = uuid4().hex
++        pending = None
+         try:
+             multimodal_kwargs = {}
+             if audio_data is not None:
+                 multimodal_kwargs["audio_data"] = audio_data
+             if mm_processor_kwargs:
+                 multimodal_kwargs["mm_processor_kwargs"] = mm_processor_kwargs
+-            output: TokenOutput = await server.generate.remote(
+-                request_id=uuid4().hex,  # use new request_id for each turn
++            pending = server.generate.remote(
++                request_id=generation_id,  # use new request_id for each turn
+                 prompt_ids=prompt_ids,
+                 sampling_params=sampling_params,
+                 image_data=image_data,
+@@ -214,7 +216,24 @@ class LLMServerClient:
+                 **multimodal_kwargs,
+                 **kwargs,
+             )
+-            return output
++            return await pending
++        except asyncio.CancelledError:
++            # Cancelling the local Ray await alone does not stop vLLM's request.
++            # Bound cleanup and release the load-balancer slot even if the server died.
++            try:
++                await asyncio.wait_for(
++                    asyncio.shield(server.abort_request.remote(generation_id, reset_prefix_cache=False)),
++                    timeout=10,
++                )
++            except Exception:
++                logger.warning("Failed to abort cancelled generation %s", generation_id, exc_info=True)
++            finally:
++                if pending is not None:
++                    try:
++                        ray.cancel(pending, force=False)
++                    except Exception:
++                        logger.warning("Failed to cancel Ray generation %s", generation_id, exc_info=True)
++            raise
+         finally:
+             self._release_server(server_id)
+ 

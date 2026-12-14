@@ -12,6 +12,10 @@ from omegaconf import OmegaConf
 
 def source_fingerprint():
     paths=sorted(p for p in (PROJECT/'simplevla/rl_verl').rglob('*') if (p.suffix in ('.py','.sh','.json','.lock') or p.name=='environment.freeze.txt'))+sorted((PROJECT/'simplevla/harness_v4').glob('*.py'))
+    from .deployment import HOST
+    if HOST:
+        paths += [PROJECT/'simplevla/rl/services.py']
+        paths += sorted((PROJECT/'simplevla/eval').glob('*.py'))
     changed=subprocess.check_output(['git','-C',str(VERL),'diff','--binary'])
     h=hashlib.sha256(changed)
     for p in paths:h.update(str(p.relative_to(PROJECT)).encode());h.update(p.read_bytes())
@@ -30,8 +34,13 @@ def numerical_contract(c):
 
 
 def space(c,required=None):
-    used=int(subprocess.check_output(['du','-sx','--block-size=1',str(WORK)],text=True).split()[0])
-    free=shutil.disk_usage(WORK).free
+    roots=[Path(p) for p in c.simplevla.get('storage_scope',[str(WORK)])]
+    used=sum(int(subprocess.check_output(['du','-sx','--block-size=1',str(p)],text=True).split()[0]) for p in roots if p.exists())
+    parents=[]
+    for p in roots:
+        while not p.exists():p=p.parent
+        parents.append(p)
+    free=min(shutil.disk_usage(p).free for p in parents)
     budget=int(c.simplevla.project_budget_bytes)-used
     need=int(required if required is not None else c.simplevla.checkpoint_estimated_bytes)
     report=dict(filesystem_free_bytes=free,project_used_bytes=used,project_remaining_bytes=budget,

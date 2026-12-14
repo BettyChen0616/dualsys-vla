@@ -49,6 +49,10 @@ def main():
     from verl.single_controller.ray import RayWorkerGroup
     from .trainer_adapter import H1Trainer
     from .worker import PhaseWorker
+    from .deployment import HOST
+    if HOST:
+        from .host_trainer import HostTrainer as H1Trainer
+        from .continuation.worker import ContinuationWorker as PhaseWorker
     class Runner(TaskRunner):
         trainer_cls=H1Trainer
         def add_actor_rollout_worker(self,config):

@@ -6,10 +6,11 @@ import inspect
 import json
 from pathlib import Path
 import sys
+from .deployment import LOCATIONS
 
 CRITICAL = ('torch','transformers','vllm','triton','flash-attn','flash-linear-attention',
             'fla-core','causal-conv1d','flashinfer-python','ray','tensordict','torchdata','safetensors')
-LOCK = Path(__file__).parent/'environment/runtime-lock.json'
+LOCK = Path(LOCATIONS['runtime_lock']) if LOCATIONS else Path(__file__).parent/'environment/runtime-lock.json'
 
 
 def implementation(fn):

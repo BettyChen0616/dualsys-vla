@@ -1,0 +1,42 @@
+[
+  {
+    "path": "rpent",
+    "url": "https://github.com/RLinf/RPent.git",
+    "commit": "3ed1dbc17c9f09520e8ab1788823b279dbe6c539"
+  },
+  {
+    "path": "openpi",
+    "url": "https://github.com/Physical-Intelligence/openpi.git",
+    "commit": "215abfb217dbac7d5f1273282331b9b1866c0479"
+  },
+  {
+    "path": "code/x-as-policies",
+    "url": "https://github.com/google-research/x-as-policies.git",
+    "commit": "075a32b508b4c8877abf559e5288e91bf0e567c2"
+  },
+  {
+    "path": "code/RLinf",
+    "url": "https://github.com/RLinf/RLinf.git",
+    "commit": "88f9867ff5b3004b482d6788a871081a43098620"
+  },
+  {
+    "path": "code/LIBERO",
+    "url": "https://github.com/RLinf/LIBERO.git",
+    "commit": "a8323074d93a09e32bd898630a70531b1f51bc77"
+  },
+  {
+    "path": "code/LIBERO-PRO",
+    "url": "https://github.com/RLinf/LIBERO-PRO.git",
+    "commit": "d1e11fb181b8544487d27742c0caa3a4d46452ad"
+  },
+  {
+    "path": "code/rpent-openpi",
+    "url": "https://github.com/RLinf/openpi.git",
+    "commit": "a560f4dd8205b8423ecd4c8a0fabb5f54140b8a0"
+  },
+  {
+    "path": "code/sam3",
+    "url": "https://github.com/RLinf/sam3.git",
+    "commit": "c1f6b1e83967c912f675d8975d437ccdc41e17d8"
+  }
+]

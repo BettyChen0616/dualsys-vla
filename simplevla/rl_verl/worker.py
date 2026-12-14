@@ -2,9 +2,38 @@
 import torch
 from verl.workers.engine_workers import ActorRolloutRefWorker
 from verl.single_controller.base.decorator import register, Dispatch
+from .deployment import HOST
 
 
 class PhaseWorker(ActorRolloutRefWorker):
+    @register(dispatch_mode=Dispatch.ONE_TO_ALL)
+    def stage_native_checkpoint(self, local_path, global_step):
+        from .async_checkpoint import NativeSnapshotWriter
+        if not hasattr(self, '_snapshot_writer'):
+            self._snapshot_writer = NativeSnapshotWriter()
+        writer = self._snapshot_writer
+        writer.begin()
+        manager = self.actor.engine.checkpoint_manager
+        manager._simplevla_snapshot_sink = writer.stage
+        try:
+            self.actor.save_checkpoint(local_path, None, global_step, max_ckpt_to_keep=None)
+        finally:
+            del manager._simplevla_snapshot_sink
+        return writer.submit(local_path, torch.distributed.get_rank(), global_step)
+
+    @register(dispatch_mode=Dispatch.ONE_TO_ALL, blocking=False)
+    async def update_weights(self, global_steps=None, mode='auto'):
+        if HOST:
+            # A completed update leaves FP32 Adam moments and allocator caches
+            # resident. Release them BEFORE native sync wakes the colocated
+            # vLLM weights. Parameters remain available for FSDP all-gather.
+            # EngineTrainModeCtx already ended gradient accumulation/zeroed
+            # gradients. _after_rollout restores Adam before the next update.
+            self.actor.engine.to('cpu', model=False, optimizer=True, grad=False)
+            torch.cuda.synchronize()
+            torch.cuda.empty_cache()
+        return await super().update_weights(global_steps=global_steps, mode=mode)
+
     @register(dispatch_mode=Dispatch.ONE_TO_ALL)
     def set_actor_device(self,device):
         if device not in ('cpu','cuda'):raise ValueError(device)

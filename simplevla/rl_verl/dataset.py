@@ -5,6 +5,7 @@ import torch
 from torch.utils.data import Dataset
 from simplevla.eval.contract import read_cells
 from .contracts import MANIFEST_SHA, digest
+from .deployment import LOCATIONS
 
 
 class LiberoDataset(Dataset):
@@ -22,6 +23,8 @@ class LiberoDataset(Dataset):
                      '512af63b1ac5e14acaac1b60dba222c3bc77d17828967eb6c3b2a93f802b2030'),
                     (storage/'data/captain-pro-800/manifest.tsv',
                      '22b986ac33ca64f7ece100ef2c9f73bbd53023fd9e2723d164eacbf45294150f')]
+        if LOCATIONS:
+            eval_files=[(Path(item['path']),item['sha256']) for item in LOCATIONS['evaluation_manifests']]
         train_states={(c.benchmark,c.suite,c.task_id,c.init_sha256) for c in self.cells}
         for path,sha in eval_files:
             if digest(path)!=sha:raise ValueError('Frozen evaluation manifest changed')

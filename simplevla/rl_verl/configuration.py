@@ -4,17 +4,19 @@ from pathlib import Path
 from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
 from .contracts import VERL_SHA, MANIFEST_SHA, digest
+from .deployment import HOST, PATHS, LOCATIONS
 
 PROJECT=Path(__file__).resolve().parents[2]
-WORK=PROJECT.parent.parent
-STORAGE=PROJECT.parent/'dualsys-storage'
-VERL=PROJECT.parent/'verl-simplevla'
+WORK=Path(LOCATIONS['checkpoints']).parent if LOCATIONS else PROJECT.parent.parent
+STORAGE=Path(LOCATIONS['storage']) if LOCATIONS else PROJECT.parent/'dualsys-storage'
+VERL=Path(LOCATIONS['verl']) if LOCATIONS else PROJECT.parent/'verl-simplevla'
 
 
-def build(run_id,micro=4,total_steps=30,pi_gpu=0,sam_gpu=1,render_gpus=(2,3),overrides=(),batch_size=32,rollout_n=8):
+def build(run_id,micro=None,total_steps=30,pi_gpu=0,sam_gpu=1,render_gpus=(2,3),overrides=(),batch_size=32,rollout_n=8):
+    micro=(1 if HOST else 4) if micro is None else micro
     if micro not in (1,2,4,8,16) or 64%micro:raise ValueError('micro must divide local mini=64')
-    model=json.loads((WORK/'ckpt/retained_models.json').read_text())['retained_qwen_models']['qwen4b_sft_epoch10_best']
-    manifest=STORAGE/'runs/grpo30-gpu23-20261205-183400/manifest.tsv'
+    model=LOCATIONS['model'] if LOCATIONS else json.loads((WORK/'ckpt/retained_models.json').read_text())['retained_qwen_models']['qwen4b_sft_epoch10_best']
+    manifest=Path(LOCATIONS['manifest']) if LOCATIONS else STORAGE/'runs/grpo30-gpu23-20261205-183400/manifest.tsv'
     if digest(manifest)!=MANIFEST_SHA:raise ValueError('Training manifest changed')
     if not run_id or '/' in run_id or run_id in ('.','..'):raise ValueError('Invalid run ID')
     with initialize_config_dir(config_dir=str(VERL/'verl/trainer/config'),version_base=None):
@@ -84,6 +86,46 @@ def build(run_id,micro=4,total_steps=30,pi_gpu=0,sam_gpu=1,render_gpus=(2,3),ove
        sam_port=19314,pi_port=19321,sam_url='http://127.0.0.1:19314',
        batch_layout='p13_dp8',source_verl_sha=VERL_SHA,min_free_gib=20,project_budget_bytes=270_000_000_000,
        checkpoint_estimated_bytes=48*(2**30),inference_estimated_bytes=9*(2**30),placement_status='candidate_requires_measurement'))
+    if PATHS:
+        for name in ('env_python', 'egl_library_path', 'sam_checkpoint', 'openpi_root', 'pi_checkpoint'):
+            c.simplevla[name] = PATHS[name]
+        c.trainer.default_local_dir = str(Path(PATHS['checkpoints'])/'rl-verl'/run_id)
+        c.simplevla.storage_scope = [str(STORAGE/'runs'/run_id), c.trainer.default_local_dir]
+        c.simplevla.evaluation_manifests = PATHS['evaluation_manifests']
+        c.data.simplevla_evaluation_manifests = PATHS['evaluation_manifests']
+    if HOST:
+        # Short infra probes stay local; enable cloud metrics for the formal 30-step run.
+        c.trainer.logger=['console','swanlab'] if total_steps>=30 else ['console']
+        c.simplevla.deployment=HOST['name']
+        for name in ('env_python','egl_library_path','sam_checkpoint','openpi_root','pi_checkpoint'):
+            c.simplevla[name]=HOST[name]
+        c.simplevla.envs=HOST['envs']
+        c.simplevla.sam_port=19814
+        c.simplevla.pi_port=19821
+        c.simplevla.sam_url='http://127.0.0.1:19814'
+        c.simplevla.project_budget_bytes=300_000_000_000
+        c.simplevla.checkpoint_estimated_bytes=28*2**30
+        c.simplevla.inference_estimated_bytes=6*2**30
+        c.simplevla.storage_scope=[str(STORAGE/'runs'/run_id),str(Path(HOST['checkpoints'])/'rl-verl'/run_id)]
+        c.simplevla.evaluation_manifests=HOST['evaluation_manifests']
+        c.simplevla.inference_save_freq=5
+        c.simplevla.evaluation_steps=list(range(5,total_steps+1,5))
+        c.simplevla.evaluation_datasets=['libero160']
+        c.simplevla.evaluation_expected=160
+        c.simplevla.evaluation_smoke_expected=1
+        c.simplevla.evaluation_ports=[19800,19814,19821]
+        c.simplevla.checkpoint_policy='async_raw_each_step_keep_hf_every5'
+        # Retain all five-step exports; budget scales with the requested horizon.
+        c.simplevla.project_budget_bytes=max(300_000_000_000,
+            3*c.simplevla.checkpoint_estimated_bytes+
+            (total_steps//5+1)*c.simplevla.inference_estimated_bytes+50*2**30)
+        c.data.simplevla_evaluation_manifests=HOST['evaluation_manifests']
+        c.trainer.default_local_dir=str(Path(HOST['checkpoints'])/'rl-verl'/run_id)
+        c.actor_rollout_ref.rollout.agent.num_workers=HOST['envs']
+        c.actor_rollout_ref.rollout.gpu_memory_utilization=HOST['vllm_memory_fraction']
+        # DP4 placement groups reserve 12 CPUs; 32 H1 actors plus the driver
+        # need a larger logical pool or 13 environment slots stay pending.
+        c.ray_kwargs.ray_init.num_cpus=48
     if overrides:c=OmegaConf.merge(c,OmegaConf.from_dotlist(list(overrides)))
     validate(c)
     return c
@@ -93,7 +135,7 @@ def validate(c):
     a=c.actor_rollout_ref.actor;r=c.actor_rollout_ref.rollout;s=c.simplevla
     checks=[c.trainer.n_gpus_per_node==4,c.trainer.nnodes==1,a.strategy=='fsdp',a.fsdp_config.fsdp_size==4,
        r.tensor_model_parallel_size==4,r.data_parallel_size==1,r.pipeline_model_parallel_size==1,
-       c.data.train_batch_size in (8,32),r.n in (4,8),s.envs==32,
+       c.data.train_batch_size in (8,32),r.n in (4,8),s.envs in ((16,32) if HOST else (32,)),
        a.ppo_mini_batch_size==c.data.train_batch_size,
        (a.ppo_mini_batch_size*r.n)%(4*a.ppo_micro_batch_size_per_gpu)==0,
        not a.shuffle,not c.trainer.balance_batch,not c.algorithm.use_kl_in_reward,not a.use_kl_loss,
@@ -102,3 +144,16 @@ def validate(c):
        s.pi_gpu in s.gpus,s.sam_gpu in s.gpus,all(x in s.gpus for x in s.render_gpus),
        26*c.trainer.total_epochs>=c.trainer.total_training_steps]
     if not all(checks):raise ValueError('Override violates the four-GPU correctness contract')
+    if HOST:
+        if list(s.gpus)!=[0,1,2,3] or s.pi_gpu!=0 or s.sam_gpu!=1 or list(s.render_gpus)!=[2,3]:
+            raise ValueError('3090 deployment requires PI0/SAM1/EGL2,3 and DP4/TP4')
+        if r.log_prob_micro_batch_size_per_gpu != a.ppo_micro_batch_size_per_gpu:
+            raise ValueError('Old-policy/update micro shapes must match')
+        if r.agent.num_workers != s.envs or r.gpu_memory_utilization > .35:
+            raise ValueError('Unvalidated rollout concurrency or memory budget')
+        if c.ray_kwargs.ray_init.num_cpus < s.envs+13:
+            raise ValueError('Ray CPU pool cannot schedule all H1 slots plus DP4 and driver')
+        if (c.trainer.save_freq!=1 or s.inference_save_freq!=5 or
+                list(s.evaluation_steps)!=list(range(5,c.trainer.total_training_steps+1,5)) or
+                list(s.evaluation_datasets)!=['libero160']):
+            raise ValueError('3090 saves recovery each step and evaluates only LIBERO-160 every five steps')

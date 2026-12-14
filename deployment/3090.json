@@ -1,0 +1,19 @@
+{
+  "profile": "3090",
+  "model_size": "2B",
+  "gpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "rl_batch": 32,
+  "rl_n": 8,
+  "rl_micro": 1,
+  "cuda_arch": "8.6",
+  "sft_zero": 2,
+  "sft_accumulation": 2,
+  "sft_epochs": 10,
+  "rl_steps": 30,
+  "status": "source of completed 3090 run; revalidate on a fresh installation"
+}

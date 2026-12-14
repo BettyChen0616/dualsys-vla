@@ -1,0 +1,40 @@
+{
+  "model": "/mnt/disk1/cs25-chenjy/models/Qwen3.8-27B",
+  "pi_checkpoint": "/home/cs25-chenjy/.cache/openpi/openpi-assets/checkpoints/pi05_libero",
+  "sam_checkpoint": "/mnt/disk3/cs25-chenjy/agentic-vla/rpent/checkpoints/sam3/sam3.pt",
+  "vllm_python": "/mnt/disk3/cs25-chenjy/miniconda3/envs/qwen35-vllm/bin/python",
+  "openpi_root": "/mnt/disk3/cs25-chenjy/openpi-main",
+  "verification_path": "/mnt/disk1/cs25-chenjy/data/runs/pro1600_20261208/validation/qwen38-27b-verification.json",
+  "smoke_dir": "/mnt/disk1/cs25-chenjy/data/runs/pro1600_20261208/validation/runtime-smoke",
+  "storage_root": "/mnt/disk1/cs25-chenjy/data/runs/pro1600_20261208",
+  "egl_vendor_file": "/usr/share/glvnd/egl_vendor.d/10_nvidia.json",
+  "planner_gpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "sam_gpu": 4,
+  "pi_gpu": 4,
+  "render_slots": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "vllm_memory_utilization": 0.82,
+  "project_budget_bytes": 300000000000,
+  "min_free_gib": 10
+}

@@ -1,4 +1,4 @@
-"""Queue a resumable, success-quota PRO collection after the step-30 evaluation."""
+"""Resumable success-quota PRO collection with explicit host resource mapping."""
 import argparse
 import base64
 from collections import Counter, deque
@@ -23,7 +23,6 @@ from simplevla.eval.serve import check_endpoints, stop_owned
 
 STORE = ROOT.parent / "dualsys-storage"
 MODEL = "qwen3.8-27b"
-PARALLEL = 32
 LIMIT = 4
 QUOTA = 10
 
@@ -131,8 +130,10 @@ class Quotas:
 
 
 class Collection:
-    def __init__(self, out, bank, prior):
-        self.out, self.bank, self.prior = out.resolve(), bank.resolve(), prior.resolve()
+    def __init__(self, out, bank, prior=None, config=None, pilot_attempts=0):
+        self.out, self.bank = out.resolve(), bank.resolve()
+        self.prior = prior.resolve() if prior else None
+        self.pilot_attempts = pilot_attempts
         self.out.mkdir(parents=True, exist_ok=True)
         self.cells = read_cells(self.bank / "collect-seeds11-49.tsv")
         self.quotas = Quotas(self.cells)
@@ -153,7 +154,7 @@ class Collection:
                          pi_checkpoint=str(STORE / "cache/openpi/openpi-assets/checkpoints/pi05_libero"),
                          sam_checkpoint=str(STORE / "models/sam3/sam3.pt"),
                          vllm_python=str(STORE / "envs/planner-vllm/bin/python"),
-                         prior_run=str(self.prior), bank=str(self.bank), parallel=32, vllm_max_num_seqs=32,
+                         prior_run=str(self.prior) if self.prior else None, bank=str(self.bank), parallel=32, vllm_max_num_seqs=32,
                          planner_gpus=[0, 1], sam_gpu=0, pi_gpu=1, render_gpus=[0, 1],
                          target_tasks=160, successes_per_task=10, target_successes=1600,
                          preferred_seeds=[11, 20], fallback_seeds=[21, 49], max_attempts_per_seed=4,
@@ -167,6 +168,28 @@ class Collection:
                          candidates_sha256=sha(self.bank / "collect-seeds11-49.tsv"),
                          eval_manifest_sha256=sha(self.bank / "eval-seeds1-10.tsv"),
                          excluded_states=len(read_result(self.bank / "preflight.json")["excluded"]))
+        self.plan.update(openpi_root=str(ROOT / "openpi"),
+                         verification_path=str(STORE / "logs/qwen38-27b-verification.json"),
+                         smoke_dir=str(self.out / "validation/runtime-smoke"),
+                         storage_root=str(self.out), egl_vendor_file=None,
+                         render_slots=[i % 2 for i in range(32)])
+        if config:
+            hardware = {"model", "pi_checkpoint", "sam_checkpoint", "vllm_python", "openpi_root",
+                        "verification_path", "smoke_dir", "storage_root", "egl_vendor_file",
+                        "planner_gpus", "sam_gpu", "pi_gpu", "render_slots", "vllm_memory_utilization",
+                        "project_budget_bytes", "min_free_gib"}
+            if set(config) - hardware:
+                raise ValueError(f"Unknown host settings: {set(config) - hardware}")
+            self.plan.update(config)
+        slots = self.plan["render_slots"]
+        if not slots or any(type(g) is not int or g < 0 for g in slots):
+            raise ValueError("render_slots must contain physical GPU indices")
+        if not self.plan["planner_gpus"] or not 0 < self.plan["vllm_memory_utilization"] < 1:
+            raise ValueError("invalid planner GPU configuration")
+        if pilot_attempts < 0:
+            raise ValueError("pilot_attempts cannot be negative")
+        self.plan.update(parallel=len(slots), vllm_max_num_seqs=len(slots), render_gpus=sorted(set(slots)))
+        self.gpus = sorted(set(self.plan["planner_gpus"] + slots + [self.plan["sam_gpu"], self.plan["pi_gpu"]]))
 
     def prepare(self):
         physics = read_result(self.bank / "physics-validation.json")
@@ -183,10 +206,14 @@ class Collection:
             shutil.copytree(ROOT / "code/x-as-policies/x_harness", upstream,
                             ignore=shutil.ignore_patterns("__pycache__"))
             (self.snapshot / "rpent").symlink_to(ROOT / "rpent", target_is_directory=True)
+            # Freeze the X-Harness dependency as well as our own code.
+            manifest = read_result(self.out / "source_manifest.json")
+            manifest.update({str(p.relative_to(self.snapshot)): sha(p) for p in upstream.rglob("*") if p.is_file()})
+            write_json(self.out / "source_manifest.json", manifest)
         for name, digest in read_result(self.out / "source_manifest.json").items():
             if sha(self.snapshot / name) != digest:
                 raise ValueError(f"snapshot changed: {name}")
-        verification = read_result(STORE / "logs/qwen38-27b-verification.json")
+        verification = read_result(Path(self.plan["verification_path"]))
         if verification.get("status") != "passed" or verification["revision"] != self.plan["model_revision"]:
             raise ValueError("teacher model verification missing")
         for row in verification["files"]:
@@ -207,9 +234,10 @@ class Collection:
         self.env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(self.snapshot), str(ROOT / "rpent")]),
                     "PYTHONDONTWRITEBYTECODE": "1", "SIMPLEVLA_PRO_BANK": str(self.bank),
                     "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
-                    "MUJOCO_GL": "egl", "CUDA_VISIBLE_DEVICES": "0,1",
-                    "__EGL_VENDOR_LIBRARY_FILENAMES": str(STORE / "nvidia-egl-535.183.06/10_nvidia.json"),
-                    "LD_LIBRARY_PATH": str(STORE / "nvidia-egl-535.183.06")}
+                    "MUJOCO_GL": "egl", "CUDA_VISIBLE_DEVICES": ",".join(map(str, self.gpus)),
+                    "NO_PROXY": "localhost,127.0.0.1", "no_proxy": "localhost,127.0.0.1"}
+        if self.plan["egl_vendor_file"]:
+            self.env["__EGL_VENDOR_LIBRARY_FILENAMES"] = self.plan["egl_vendor_file"]
         write_json(self.out / "preflight.json", dict(status="passed", time_beijing=stamp(),
                    task_count=len(self.quotas.tasks), candidate_count=len(self.cells),
                    data_preflight=read_result(self.bank / "preflight.json"),
@@ -232,7 +260,7 @@ class Collection:
         write_json(self.out / "coverage.json", coverage)
         state = dict(stage=stage, pid=os.getpid(), time_beijing=stamp(), target=1600,
                      accepted=len(self.quotas.accepted), started_attempts=len(self.quotas.started),
-                     completed_attempts=len(self.quotas.done), parallel=PARALLEL,
+                     completed_attempts=len(self.quotas.done), parallel=self.plan["parallel"],
                      tasks_complete=sum(row["successes"] == QUOTA for row in coverage),
                      tasks_exhausted=sum(row["exhausted"] for row in coverage),
                      by_suite=dict(counts), project_used_bytes=self.project_used_bytes,
@@ -244,17 +272,17 @@ class Collection:
     def wait_for_prior(self):
         clear = 0
         while True:
-            status = read_result(self.prior / "evaluations/step-000030/status.json")
-            process = read_result(self.prior / "process.json")
-            ready = status.get("stage") == "completed" and status.get("valid") == 960 and process.get("status") == "complete"
+            status = read_result(self.prior / "evaluations/step-000030/status.json") if self.prior else {}
+            process = read_result(self.prior / "process.json") if self.prior else {}
+            ready = not self.prior or (status.get("stage") == "completed" and status.get("valid") == 960 and process.get("status") == "complete")
             used = {}
             if ready:
                 data = subprocess.check_output(["nvidia-smi", "--query-gpu=index,memory.used",
                                                 "--format=csv,noheader,nounits"], text=True)
-                used = {int(i): int(m) for i, m in (line.split(",") for line in data.splitlines()) if int(i) in (0, 1)}
-                clear = clear + 1 if len(used) == 2 and max(used.values()) < 2000 else 0
+                used = {int(i): int(m) for i, m in (line.split(",") for line in data.splitlines()) if int(i) in self.gpus}
+                clear = clear + 1 if len(used) == len(self.gpus) and max(used.values()) < 2000 else 0
                 if clear >= 2:
-                    self.report("prior_completed_gpus_released", gpu_memory_mib=used)
+                    self.report("target_gpus_available", gpu_memory_mib=used)
                     return
             if time.monotonic() - self.last_report >= 30:
                 self.report("waiting_for_gpus" if ready else "waiting_for_step30_evaluation",
@@ -266,10 +294,11 @@ class Collection:
         logs = self.out / f"services-{time.time_ns()}"
         command = [sys.executable, "-u", "-m", "simplevla.eval.serve", "--strategy", "harness",
                    "--qwen-checkpoint", self.plan["model"], "--model", MODEL,
-                   "--vllm-python", self.plan["vllm_python"], "--qwen-gpus", "0,1",
-                   "--sam-checkpoint", self.plan["sam_checkpoint"], "--sam-gpu", "0",
-                   "--openpi-root", str(ROOT / "openpi"), "--pi-checkpoint", self.plan["pi_checkpoint"],
-                   "--pi-gpus", "1", "--gpu-memory-utilization", "0.65", "--max-num-seqs", "32",
+                   "--vllm-python", self.plan["vllm_python"], "--qwen-gpus", ",".join(map(str, self.plan["planner_gpus"])),
+                   "--sam-checkpoint", self.plan["sam_checkpoint"], "--sam-gpu", str(self.plan["sam_gpu"]),
+                   "--openpi-root", self.plan["openpi_root"], "--pi-checkpoint", self.plan["pi_checkpoint"],
+                   "--pi-gpus", str(self.plan["pi_gpu"]), "--gpu-memory-utilization", str(self.plan["vllm_memory_utilization"]),
+                   "--max-num-seqs", str(self.plan["vllm_max_num_seqs"]),
                    "--max-model-len", "8192", "--start-timeout", "1200", "--flashinfer-py311-overlay",
                    "--vllm-port", "19600", "--sam-port", "19614", "--openpi-port", "19621", "--logs", str(logs)]
         write_json(self.out / "service-command.json", command)
@@ -286,14 +315,22 @@ class Collection:
             try:
                 check_endpoints(endpoints, timeout=3)
                 self.transport_smoke(endpoints)
-                self.report("services_ready", service_pid=self.service.pid, six_image_tool_call="passed")
-                return
+                break
             except (OSError, ValueError, TimeoutError):
                 if time.monotonic() > deadline:
                     raise RuntimeError("teacher services readiness timed out")
                 if time.monotonic() - self.last_report >= 30:
                     self.report("starting_services", service_pid=self.service.pid)
                 time.sleep(3)
+        smoke = self.out / "validation" / f"tools-{time.time_ns()}"
+        smoke.parent.mkdir(parents=True, exist_ok=True)
+        with smoke.with_suffix(".log").open("w") as stream:
+            subprocess.run([sys.executable, "-u", "-m", "simplevla.sft.pro_smoke", "--bank", str(self.bank),
+                            "--out", str(smoke), "--tools"], cwd=self.snapshot,
+                           env={**self.env, "MUJOCO_EGL_DEVICE_ID": str(self.plan["sam_gpu"])},
+                           stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=240)
+        self.report("services_ready", service_pid=self.service.pid, six_image_tool_call="passed",
+                    real_tool_smoke=str(smoke))
 
     def transport_smoke(self, endpoints):
         from openai import OpenAI
@@ -301,7 +338,7 @@ class Collection:
         parts = [dict(type="text", text="Transport test. Inspect these six images, then call stop exactly once.")]
         for _ in range(3):
             for camera in ("front", "wrist"):
-                data = base64.b64encode((STORE / f"logs/runtime-smoke/00000_{camera}.jpg").read_bytes()).decode()
+                data = base64.b64encode((Path(self.plan["smoke_dir"]) / f"00000_{camera}.jpg").read_bytes()).decode()
                 parts.append(dict(type="image_url", image_url=dict(url="data:image/jpeg;base64," + data)))
         response = OpenAI(base_url=endpoints.planner_url, api_key="EMPTY", max_retries=0).chat.completions.create(
             model=MODEL, messages=[dict(role="user", content=parts)], tools=tool_schemas(1),
@@ -355,7 +392,9 @@ class Collection:
         done = dict(event="done", identity=row["identity"], accepted=accepted,
                     quality_reasons=reasons, valid=result.get("valid") is True,
                     success_at_stop=result.get("success_at_stop") is True,
-                    result_reason=result.get("reason"), semantic_review="pending")
+                    result_reason=result.get("reason"), semantic_review="pending",
+                    turns=result.get("turns"), worker_wall_s=result.get("worker_wall_s"),
+                    tool_counts=result.get("tool_counts"), error=result.get("error"))
         self.record(done)
         if accepted:
             with (self.out / "accepted.jsonl").open("a") as stream:
@@ -397,7 +436,7 @@ class Collection:
         interval = 30 if self.project_used_bytes is None else 120
         if time.monotonic() - self.last_storage_check >= interval:
             try:
-                self.project_used_bytes, warnings = project_usage_bytes(ROOT.parent.parent)
+                self.project_used_bytes, warnings = project_usage_bytes(Path(self.plan.get("storage_root", self.out)))
                 self.storage_check_error = None
                 if warnings:
                     print(json.dumps(dict(event="storage_check_warning", time_beijing=stamp(),
@@ -410,31 +449,34 @@ class Collection:
         if self.project_used_bytes is None:
             return "paused_storage_check", 0.0
         budget_free = (self.plan["project_budget_bytes"] - self.project_used_bytes) / 2**30
-        free = min(shutil.disk_usage(self.out).free / 2**30, budget_free + 10)
-        return ("collecting" if free >= 12 else "paused_low_disk"), free
+        floor = self.plan.get("min_free_gib", 10)
+        free = min(shutil.disk_usage(self.out).free / 2**30, budget_free + floor)
+        return ("collecting" if free >= floor + 2 else "paused_low_disk"), free
 
     def collect(self):
         tasks = sorted(self.quotas.tasks, key=lambda key: (key[1], list(self.quotas.tasks).index(key)))
         pending = deque(task for task in tasks if self.quotas.next(task))
-        active, slots, invalid = {}, deque(i % 2 for i in range(PARALLEL)), 0
-        pool = ThreadPoolExecutor(max_workers=PARALLEL)
+        active, slots, invalid = {}, deque(self.plan["render_slots"]), 0
+        pool = ThreadPoolExecutor(max_workers=self.plan["parallel"])
+        launched = 0
         try:
             while pending or active:
                 if self.service.poll() is not None:
                     raise RuntimeError("teacher service exited during collection")
                 # Leave room for in-flight episodes; transient scans must not terminate them.
                 stage, free = self.storage_headroom()
-                while pending and slots and free >= 12:
+                while pending and slots and stage == "collecting" and (not self.pilot_attempts or launched < self.pilot_attempts):
                     task = pending.popleft()
                     item = self.quotas.next(task)
                     if item is None:
                         continue
                     cell, attempt = item
                     folder = self.out / "rollout" / cell.key / f"attempt-{attempt:06d}"
-                    row = dict(event="start", identity=f"{cell.key}/{attempt}", cell=cell.key,
-                               attempt=attempt, folder=str(folder))
-                    self.record(row)
                     gpu = slots.popleft()
+                    row = dict(event="start", identity=f"{cell.key}/{attempt}", cell=cell.key,
+                               attempt=attempt, folder=str(folder), render_gpu=gpu)
+                    self.record(row)
+                    launched += 1
                     active[pool.submit(self.episode, cell, folder, gpu)] = (task, row, gpu)
                 finished, _ = wait(active, timeout=2, return_when=FIRST_COMPLETED) if active else (set(), set())
                 for future in finished:
@@ -448,7 +490,10 @@ class Collection:
                     if self.quotas.next(task):
                         pending.append(task)
                 if time.monotonic() - self.last_report >= 15:
-                    self.report(stage, active=len(active), queued_tasks=len(pending), peak_parallel=PARALLEL)
+                    self.report(stage, active=len(active), queued_tasks=len(pending), peak_parallel=self.plan["parallel"])
+                if self.pilot_attempts and launched >= self.pilot_attempts and not active:
+                    self.report("pilot_completed", active=0, pilot_attempts=launched)
+                    return
                 if not active:
                     time.sleep(2)
         finally:
@@ -486,10 +531,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--bank", type=Path, required=True)
-    parser.add_argument("--prior-run", type=Path, required=True)
+    parser.add_argument("--prior-run", type=Path, help="Optional dependency on an A800 step-30 run")
+    parser.add_argument("--host-config", type=Path, help="JSON with host paths and physical GPU slots")
+    parser.add_argument("--pilot-attempts", type=int, default=0, help="Finish this many real attempts, then stop; journal is retained")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args()
-    collection = Collection(args.out, args.bank, args.prior_run)
+    collection = Collection(args.out, args.bank, args.prior_run,
+                            json.loads(args.host_config.read_text()) if args.host_config else None,
+                            args.pilot_attempts)
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     if args.prepare_only:
         collection.prepare()

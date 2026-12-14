@@ -1,0 +1,465 @@
+diff --git a/setup.py b/setup.py
+index 7671e1b3..4bb3ecfd 100644
+--- a/setup.py
++++ b/setup.py
+@@ -29,7 +29,7 @@ install_requires = [
+     "datasets",
+     "dill",
+     "hydra-core",
+-    "numpy<2.0.0",
++    "numpy>=1.26,<3",  # Qwen3.5/vLLM 0.28 binary dependencies require NumPy 2.
+     "pandas",
+     "peft",
+     "pyarrow>=19.0.0",
+diff --git a/verl/models/transformers/qwen3_5.py b/verl/models/transformers/qwen3_5.py
+index d73a5082..78abedd7 100644
+--- a/verl/models/transformers/qwen3_5.py
++++ b/verl/models/transformers/qwen3_5.py
+@@ -187,7 +187,16 @@ def forward_with_normal_backend(
+ ) -> "Qwen3_5CausalLMOutputForPPO":
+     outputs = self.model(input_ids, **kwargs)
+     hidden_states = outputs[0]
+-    logits = self.lm_head(hidden_states)
++    if getattr(self.config, "head_dtype", None) == "float32":
++        # Match vLLM's FP32 head output before temperature/log-softmax. Use
++        # ordinary differentiable PyTorch ops: mm(out_dtype=...) is inference-only.
++        with torch.autocast(device_type=hidden_states.device.type, enabled=False):
++            logits = torch.nn.functional.linear(
++                hidden_states.float(), self.lm_head.weight.float(),
++                self.lm_head.bias.float() if self.lm_head.bias is not None else None,
++            )
++    else:
++        logits = self.lm_head(hidden_states)
+     return Qwen3_5CausalLMOutputForPPO(
+         logits=logits,
+         hidden_states=outputs.hidden_states,
+diff --git a/verl/trainer/main_ppo.py b/verl/trainer/main_ppo.py
+index 8f6cd416..4d0c8cba 100644
+--- a/verl/trainer/main_ppo.py
++++ b/verl/trainer/main_ppo.py
+@@ -296,7 +296,8 @@ class TaskRunner:
+         train_sampler = create_rl_sampler(config.data, train_dataset)
+ 
+         # Initialize the PPO trainer.
+-        trainer = RayPPOTrainer(
++        trainer_cls = getattr(self, "trainer_cls", RayPPOTrainer)
++        trainer = trainer_cls(
+             config=config,
+             tokenizer=tokenizer,
+             processor=processor,
+diff --git a/verl/trainer/ppo/ray_trainer.py b/verl/trainer/ppo/ray_trainer.py
+index de261a4d..74e283ff 100644
+--- a/verl/trainer/ppo/ray_trainer.py
++++ b/verl/trainer/ppo/ray_trainer.py
+@@ -1077,8 +1077,10 @@ class RayPPOTrainer:
+             steps_per_epoch = len(self.train_dataloader)
+             at_epoch_boundary = steps_per_epoch > 0 and self.global_steps % steps_per_epoch == 0
+             if at_epoch_boundary:
++                dataloader_state_dict = torch.load(dataloader_local_path, weights_only=False)
++                self.train_dataloader.load_state_dict(dataloader_state_dict)
+                 print(
+-                    f"Skipping dataloader state restore: global_steps={self.global_steps} "
++                    f"Restored exhausted dataloader state: global_steps={self.global_steps} "
+                     f"is at an epoch boundary (steps_per_epoch={steps_per_epoch}). "
+                     f"The saved state marks the dataloader as exhausted. "
+                     f"Next epoch will iterate from scratch."
+@@ -1246,6 +1248,7 @@ class RayPPOTrainer:
+         tu.assign_non_tensor(
+             batch_td,
+             calculate_entropy=True,
++            entropy_requires_grad=False,
+             calculate_sum_pi_squared=calculate_sum_pi_squared,
+             compute_loss=False,
+         )
+@@ -1256,7 +1259,7 @@ class RayPPOTrainer:
+         routed_experts = tu.get(output, "routed_experts")
+         sum_pi_squared = tu.get(output, "sum_pi_squared") if calculate_sum_pi_squared else None
+ 
+-        old_log_prob_mfu = tu.get(output, "metrics")["mfu"]
++        old_log_prob_mfu = tu.get(output, "metrics").get("mfu", 0.0)  # Qwen3.5 FLOP estimator is not registered
+         # step 4. No padding to padding
+         entropy = no_padding_2_padding(entropy, batch_td)
+         log_probs = no_padding_2_padding(log_probs, batch_td)
+@@ -1272,6 +1275,10 @@ class RayPPOTrainer:
+         old_log_prob = DataProto.from_tensordict(old_log_prob)
+         return old_log_prob, old_log_prob_mfu
+ 
++    def _stage_step_metrics(self, metrics, batch, actor_metrics):
++        """Optional durable metric staging before checkpoint publication."""
++        pass
++
+     def _update_actor(self, batch: DataProto) -> DataProto:
+         rollout_config = self.config.actor_rollout_ref.rollout
+         batch.meta_info["multi_turn"] = rollout_config.multi_turn.enable
+@@ -1297,6 +1304,7 @@ class RayPPOTrainer:
+         tu.assign_non_tensor(
+             batch_td,
+             calculate_entropy=calculate_entropy,
++            entropy_requires_grad=self.config.actor_rollout_ref.actor.entropy_coeff != 0,
+             distillation_use_topk=distillation_use_topk,
+             global_batch_size=ppo_mini_batch_size,
+             mini_batch_size=ppo_mini_batch_size,
+@@ -1309,7 +1317,7 @@ class RayPPOTrainer:
+         actor_output = tu.get(actor_output, "metrics")
+         actor_output = rename_dict(actor_output, "actor/")
+         # modify key name
+-        actor_output["perf/mfu/actor"] = actor_output.pop("actor/mfu")
++        actor_output["perf/mfu/actor"] = actor_output.pop("actor/mfu", 0.0)
+         actor_output = DataProto.from_single_dict(data={}, meta_info={"metrics": actor_output})
+ 
+         return actor_output
+@@ -1341,6 +1349,12 @@ class RayPPOTrainer:
+         critic_output = DataProto.from_single_dict(data={}, meta_info={"metrics": output})
+         return critic_output
+ 
++    def _merge_rollout_batch(self, batch, output):
++        return batch.repeat(repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True).union(output)
++
++    def _after_rollout(self):
++        pass
++
+     def fit(self):
+         """
+         The training loop of PPO.
+@@ -1355,7 +1369,8 @@ class RayPPOTrainer:
+ 
+         from verl.utils.tracking import Tracking
+ 
+-        logger = Tracking(
++        logger_cls = getattr(self, "logger_cls", Tracking)
++        logger = logger_cls(
+             project_name=self.config.trainer.project_name,
+             experiment_name=self.config.trainer.experiment_name,
+             default_backend=self.config.trainer.logger,
+@@ -1478,8 +1493,8 @@ class RayPPOTrainer:
+                         del gen_baseline_output
+                     del combined_gen_batch, combined_gen_output
+                     # repeat to align with repeated responses in rollout
+-                    batch = batch.repeat(repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True)
+-                    batch = batch.union(gen_batch_output)
++                    batch = self._merge_rollout_batch(batch, gen_batch_output)
++                    self._after_rollout()
+ 
+                     if "response_mask" not in batch.batch.keys():
+                         batch.batch["response_mask"] = compute_response_mask(batch)
+@@ -1633,6 +1648,8 @@ class RayPPOTrainer:
+                         with marked_timer("update_actor", timing_raw, color="red"):
+                             actor_output = self._update_actor(batch)
+ 
++                        self._stage_step_metrics(metrics, batch, reduce_metrics(actor_output.meta_info["metrics"]))
++
+                         # Check if the ESI (Elastic Server Instance)/training plan is close to expiration.
+                         esi_close_to_expiration = should_save_ckpt_esi(
+                             max_steps_duration=self.max_steps_duration,
+diff --git a/verl/utils/attention_utils.py b/verl/utils/attention_utils.py
+index ae66e537..ceb79e5e 100644
+--- a/verl/utils/attention_utils.py
++++ b/verl/utils/attention_utils.py
+@@ -27,7 +27,14 @@ def _get_attention_functions() -> tuple[Callable, Callable, Callable, Callable]:
+     if is_torch_npu_available(check_device=False):
+         from verl.utils.npu_flash_attn_utils import index_first_axis, pad_input, rearrange, unpad_input
+     else:
+-        from flash_attn.bert_padding import index_first_axis, pad_input, rearrange, unpad_input
++        try:
++            from flash_attn.bert_padding import index_first_axis, pad_input, rearrange, unpad_input
++        except ModuleNotFoundError as exc:
++            if exc.name != "flash_attn":
++                raise
++            # These upstream helpers use only PyTorch/einops and work on CUDA too.
++            # The SDPA path needs indexing, not the optional FlashAttention kernel.
++            from verl.utils.npu_flash_attn_utils import index_first_axis, pad_input, rearrange, unpad_input
+ 
+     _index_first_axis, _pad_input, _rearrange, _unpad_input = index_first_axis, pad_input, rearrange, unpad_input
+ 
+diff --git a/verl/utils/checkpoint/fsdp_checkpoint_manager.py b/verl/utils/checkpoint/fsdp_checkpoint_manager.py
+index f06d2d24..4d1e05e0 100644
+--- a/verl/utils/checkpoint/fsdp_checkpoint_manager.py
++++ b/verl/utils/checkpoint/fsdp_checkpoint_manager.py
+@@ -20,6 +20,22 @@ from dataclasses import asdict, dataclass
+ from typing import Optional
+ 
+ import torch
++
++def _save_shard(value, path):
++    if os.environ.get("SIMPLEVLA_CHECKPOINT_GZIP") == "1":
++        from simplevla.rl_verl.checkpoint_io import save
++        return save(value, path)
++    return torch.save(value, path)
++
++
++def _load_shard(path, **kwargs):
++    with open(path, "rb") as f:
++        compressed = f.read(2) == b"\x1f\x8b"
++    if compressed:
++        from simplevla.rl_verl.checkpoint_io import load
++        return load(path, **kwargs)
++    return torch.load(path, **kwargs)
++
+ import torch.distributed
+ from accelerate import init_empty_weights
+ from omegaconf import DictConfig
+@@ -138,14 +154,14 @@ class FSDPCheckpointManager(BaseCheckpointManager):
+             if self.should_load_model:
+                 remote_model_path = os.path.join(local_path, f"model_world_size_{self.world_size}_rank_{self.rank}.pt")
+                 local_model_path = copy_to_local(remote_model_path)
+-                model_state_dict = torch.load(local_model_path, weights_only=False)
++                model_state_dict = _load_shard(local_model_path, weights_only=False)
+                 self.model.load_state_dict(model_state_dict)
+                 log_with_rank(f"Loaded model from {remote_model_path}", rank=self.rank, logger=logger)
+ 
+             if self.should_load_optimizer:
+                 remote_optim_path = os.path.join(local_path, f"optim_world_size_{self.world_size}_rank_{self.rank}.pt")
+                 local_optim_path = copy_to_local(remote_optim_path)
+-                optimizer_state_dict = torch.load(local_optim_path, weights_only=False)
++                optimizer_state_dict = _load_shard(local_optim_path, weights_only=False)
+                 self.optimizer.load_state_dict(optimizer_state_dict)
+                 log_with_rank(f"Loaded optimizer from {remote_optim_path}", rank=self.rank, logger=logger)
+ 
+@@ -154,7 +170,7 @@ class FSDPCheckpointManager(BaseCheckpointManager):
+                 local_path, f"extra_state_world_size_{self.world_size}_rank_{self.rank}.pt"
+             )
+             local_extra_state_path = copy_to_local(remote_extra_state_path)
+-            extra_state_dict = torch.load(local_extra_state_path, weights_only=False)
++            extra_state_dict = _load_shard(local_extra_state_path, weights_only=False)
+             # recover random state
+             if "rng" in extra_state_dict:
+                 # 'rng' may not exist for backward compatibility
+@@ -231,12 +247,12 @@ class FSDPCheckpointManager(BaseCheckpointManager):
+ 
+                 if self.should_save_model:
+                     model_state_dict = self.model.state_dict()
+-                    torch.save(model_state_dict, model_path)
++                    _save_shard(model_state_dict, model_path)
+                     log_with_rank(f"Saved model to {os.path.abspath(model_path)}", rank=self.rank, logger=logger)
+ 
+                 if self.should_save_optimizer:
+                     optimizer_state_dict = self.optimizer.state_dict()
+-                    torch.save(optimizer_state_dict, optim_path)
++                    _save_shard(optimizer_state_dict, optim_path)
+                     log_with_rank(f"Saved optim to {os.path.abspath(optim_path)}", rank=self.rank, logger=logger)
+ 
+                 if self.should_save_extra:
+@@ -245,7 +261,7 @@ class FSDPCheckpointManager(BaseCheckpointManager):
+                         "lr_scheduler": lr_scheduler_state_dict,
+                         "rng": self.get_rng_state(),
+                     }
+-                    torch.save(extra_state_dict, extra_path)
++                    _save_shard(extra_state_dict, extra_path)
+                     log_with_rank(f"Saved extra_state to {os.path.abspath(extra_path)}", rank=self.rank, logger=logger)
+ 
+         if self.rank == 0:
+@@ -323,12 +339,24 @@ class FSDPCheckpointManager(BaseCheckpointManager):
+                 else:
+                     raise NotImplementedError(f"Unknown architecture {model_config['architectures']}")
+ 
++                from copy import deepcopy
++
++                export_config = deepcopy(model_config)
++                export_dtype = getattr(self, "hf_export_dtype", None)
++                if export_dtype is not None:
++                    # Cast the live gathered state; no disk shard reload/CPU merge.
++                    for key in state_dict:
++                        if state_dict[key].is_floating_point():
++                            state_dict[key] = state_dict[key].to(export_dtype)
++                    export_config.use_cache = True
++                    if hasattr(export_config, "text_config"):
++                        export_config.text_config.use_cache = True
+                 with init_empty_weights():
+                     save_model = auto_model_cls.from_config(
+-                        model_config, torch_dtype=torch.bfloat16, trust_remote_code=self.trust_remote_code
++                        export_config, torch_dtype=torch.bfloat16, trust_remote_code=self.trust_remote_code
+                     )
+-
+-                save_model.to_empty(device="cpu")
++                # save_pretrained uses the supplied full state dict. Allocating a
++                # second model on CPU would waste memory and is unnecessary.
+ 
+                 if save_model.can_generate():
+                     if generation_config is not None:
+@@ -339,7 +367,7 @@ class FSDPCheckpointManager(BaseCheckpointManager):
+                             f"in, using a generation config created from the model config when saving hf_model."
+                         )
+ 
+-                drop_tied_target_keys(state_dict, save_model, model_config)
++                drop_tied_target_keys(state_dict, save_model, export_config)
+ 
+                 save_model.save_pretrained(hf_local_path, state_dict=state_dict)
+                 log_with_rank(
+diff --git a/verl/utils/tokenizer.py b/verl/utils/tokenizer.py
+index 812b1f0e..40a2227b 100644
+--- a/verl/utils/tokenizer.py
++++ b/verl/utils/tokenizer.py
+@@ -215,9 +215,12 @@ def hf_processor(name_or_path, **kwargs):
+ 
+                 model_class = Qwen2_5_VLModel
+             case "Qwen3VLProcessor":
+-                from transformers.models.qwen3_vl import Qwen3VLModel
+-
+-                model_class = Qwen3VLModel
++                if config.model_type == "qwen3_5":
++                    from transformers.models.qwen3_5 import Qwen3_5Model
++                    model_class = Qwen3_5Model
++                else:
++                    from transformers.models.qwen3_vl import Qwen3VLModel
++                    model_class = Qwen3VLModel
+             case "Glm4vImageProcessor":
+                 from transformers.models.glm4v import Glm4vModel
+ 
+diff --git a/verl/workers/engine/fsdp/transformer_impl.py b/verl/workers/engine/fsdp/transformer_impl.py
+index 5e9b130e..2e5b8e25 100644
+--- a/verl/workers/engine/fsdp/transformer_impl.py
++++ b/verl/workers/engine/fsdp/transformer_impl.py
+@@ -914,6 +914,10 @@ class FSDPEngineWithLMHead(FSDPEngine):
+         return self._vln_processor
+ 
+     def _maybe_materialize_vln_mm_inputs(self, micro_batch: TensorDict):
++        if "images" in micro_batch:
++            from simplevla.rl_verl.multimodal import materialize
++            if materialize(self, micro_batch):
++                return
+         if "multi_modal_inputs" in micro_batch:
+             return
+         image_buffer_refs = micro_batch.get("image_buffer_ref")
+@@ -1146,8 +1150,9 @@ class FSDPEngineWithLMHead(FSDPEngine):
+                 log_probs = output.log_probs.squeeze(0)  # (total_nnz,)
+                 entropy_rmpad = output.entropy.squeeze(0)  # (total_nnz,)
+             else:
+-                logits_rmpad = output.logits.squeeze(0)  # (total_nnz, vocab_size)
+-                logits_rmpad.div_(temperature_rmpad.clamp(min=1e-8).unsqueeze(-1).to(logits_rmpad.dtype))
++                # Match rollout FP32 scaling, for both old-policy anchoring and updates.
++                logits_rmpad = output.logits.squeeze(0).float()
++                logits_rmpad.div_(temperature_rmpad.float().clamp(min=1e-8).unsqueeze(-1))
+ 
+                 # if use_sp: ((total_nnz / sp) + pad) ; if not use_sp: (batch, seqlen)
+                 inplace_backward = True
+@@ -1228,13 +1233,19 @@ class FSDPEngineWithLMHead(FSDPEngine):
+                 entropy = output.entropy[:, -response_length - 1 : -1]  # (bsz, response_length)
+ 
+             else:
+-                logits = output.logits  # (bsz, response_length, vocab_size)
++                logits = output.logits.float()  # Match vLLM FP32 temperature scaling.
+                 temperature = output_args["temperature"]  # (bsz,)
+                 temperature = temperature.unsqueeze(-1).unsqueeze(-1)
+-                logits.div_(temperature.clamp(min=1e-8).to(logits.dtype))
++                logits.div_(temperature.float().clamp(min=1e-8))
+ 
+                 if calculate_entropy:
+-                    if not self.engine_config.entropy_checkpointing:
++                    if not tu.get_non_tensor_data(micro_batch, "entropy_requires_grad", default=True):
++                        # Metric-only entropy must not retain a vocabulary-sized autograd graph.
++                        with torch.no_grad():
++                            entropy = verl_F.entropy_from_logits_with_chunking(
++                                logits.detach().flatten(0, -2), chunk_size=128
++                            ).reshape(logits.shape[:-1])
++                    elif not self.engine_config.entropy_checkpointing:
+                         entropy = verl_F.entropy_from_logits(logits)
+                     else:
+                         entropy = torch.utils.checkpoint.checkpoint(verl_F.entropy_from_logits, logits)
+diff --git a/verl/workers/rollout/llm_server.py b/verl/workers/rollout/llm_server.py
+index f9e00804..e74e2e5e 100644
+--- a/verl/workers/rollout/llm_server.py
++++ b/verl/workers/rollout/llm_server.py
+@@ -205,8 +205,9 @@ class LLMServerClient:
+                 multimodal_kwargs["audio_data"] = audio_data
+             if mm_processor_kwargs:
+                 multimodal_kwargs["mm_processor_kwargs"] = mm_processor_kwargs
+-            output: TokenOutput = await server.generate.remote(
+-                request_id=uuid4().hex,  # use new request_id for each turn
++            wire_request_id = uuid4().hex
++            request_ref = server.generate.remote(
++                request_id=wire_request_id,  # use new request_id for each turn
+                 prompt_ids=prompt_ids,
+                 sampling_params=sampling_params,
+                 image_data=image_data,
+@@ -214,7 +215,19 @@ class LLMServerClient:
+                 **multimodal_kwargs,
+                 **kwargs,
+             )
+-            return output
++            try:
++                return await request_ref
++            except asyncio.CancelledError:
++                # Cancelling an ObjectRef await alone does not cancel its actor task.
++                ray.cancel(request_ref, force=False)
++                if self.config.actor_rollout_ref.rollout.name == "vllm":
++                    try:
++                        await asyncio.wait_for(
++                            server.abort_request.remote(wire_request_id, reset_prefix_cache=False), timeout=10
++                        )
++                    except Exception:
++                        logger.exception("Failed to acknowledge cancelled generation %s", wire_request_id)
++                raise
+         finally:
+             self._release_server(server_id)
+ 
+diff --git a/verl/workers/rollout/vllm_rollout/utils.py b/verl/workers/rollout/vllm_rollout/utils.py
+index d9da3a6a..7d8d18d6 100644
+--- a/verl/workers/rollout/vllm_rollout/utils.py
++++ b/verl/workers/rollout/vllm_rollout/utils.py
+@@ -27,7 +27,23 @@ from vllm.outputs import RequestOutput
+ from verl.utils.device import is_npu_available
+ from verl.utils.vllm import TensorLoRARequest, VLLMHijack
+ from verl.utils.vllm.patch import patch_vllm_moe_model_weight_loader
+-from verl.utils.vllm.vllm_fp8_utils import apply_vllm_fp8_patches, is_fp8_model, load_quanted_weights
++# Quantization patches must not import obsolete FP8/MoE APIs for dense BF16 models.
++def is_fp8_model(config):
++    if getattr(config, "quant_config", None) is None:
++        return False
++    from verl.utils.vllm.vllm_fp8_utils import is_fp8_model as check
++    return check(config)
++
++
++def apply_vllm_fp8_patches():
++    from verl.utils.vllm.vllm_fp8_utils import apply_vllm_fp8_patches as apply
++    return apply()
++
++
++def load_quanted_weights(*args, **kwargs):
++    from verl.utils.vllm.vllm_fp8_utils import load_quanted_weights as load
++    return load(*args, **kwargs)
++
+ 
+ logger = logging.getLogger(__file__)
+ logger.setLevel(os.getenv("VERL_LOGGING_LEVEL", "WARN"))
+diff --git a/verl/workers/rollout/vllm_rollout/vllm_async_server.py b/verl/workers/rollout/vllm_rollout/vllm_async_server.py
+index 4e1b0cff..2cc3cb59 100644
+--- a/verl/workers/rollout/vllm_rollout/vllm_async_server.py
++++ b/verl/workers/rollout/vllm_rollout/vllm_async_server.py
+@@ -39,7 +39,6 @@ from verl.utils.device import get_resource_name, get_visible_devices_keyword, is
+ from verl.utils.net_utils import get_free_port, is_valid_ipv6_address
+ from verl.utils.profiler import DistProfiler, build_vllm_profiler_args
+ from verl.utils.tokenizer import normalize_token_ids
+-from verl.utils.vllm.vllm_fp8_utils import apply_vllm_fp8_patches
+ from verl.workers.config import HFModelConfig, RolloutConfig
+ from verl.workers.rollout.replica import RolloutMode, RolloutReplica, TokenOutput
+ from verl.workers.rollout.utils import get_max_position_embeddings, qwen2_5_vl_dedup_image_tokens, run_uvicorn
+@@ -559,6 +558,7 @@ class vLLMHttpServer:
+ 
+         # Determine stop reason from finish_reason
+         finish_reason = final_res.outputs[0].finish_reason
++        extra_fields["finish_reason"] = finish_reason
+         if finish_reason == "abort":
+             stop_reason = "aborted"
+         elif finish_reason in ("stop", "length"):
+@@ -867,6 +867,7 @@ class vLLMHttpServer:
+                 hf_overrides["quantization_config"] = dict(FP8_BLOCK_QUANT_KWARGS)
+                 # Apply vllm fp8 patches
+                 # Will remove the patch after vllm support on-the-fly quant for rollout natively.
++                from verl.utils.vllm.vllm_fp8_utils import apply_vllm_fp8_patches
+                 apply_vllm_fp8_patches()
+                 # for subprocesses patching
+                 os.environ["VERL_VLLM_FP8_QUANT_ENABLED"] = "1"
+diff --git a/verl/workers/utils/losses.py b/verl/workers/utils/losses.py
+index c865b9dd..ba5175bf 100644
+--- a/verl/workers/utils/losses.py
++++ b/verl/workers/utils/losses.py
+@@ -125,7 +125,8 @@ def ppo_loss(config: ActorConfig, model_output, data: TensorDict, dp_group=None)
+             loss_mat=entropy, loss_mask=response_mask, loss_agg_mode=loss_agg_mode, **config.global_batch_info
+         )
+         entropy_coeff = config.entropy_coeff
+-        policy_loss -= entropy_coeff * entropy_loss
++        if entropy_coeff != 0:
++            policy_loss -= entropy_coeff * entropy_loss
+         metrics["actor/entropy_loss"] = Metric(value=entropy_loss, aggregation=metric_aggregation)
+ 
+     # add kl loss

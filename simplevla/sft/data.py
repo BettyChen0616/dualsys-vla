@@ -14,7 +14,7 @@ def reserved_task(benchmark, suite, task):
     )
 
 
-def load_training_rows(path, validation):
+def load_training_rows(path, validation, *, allow_legacy_task_holdout=False):
     cells = read_cells(validation)
     val_hashes = {cell.init_sha256 for cell in cells}
     if len(cells) != 160 or len(val_hashes) != 160 or any(
@@ -33,7 +33,7 @@ def load_training_rows(path, validation):
                 raise ValueError("source must identify the task and its state hash")
             benchmark, suite, task, init = match.groups()
             key = (benchmark, suite, int(task), int(init))
-            if reserved_task(*key[:3]) or digest in val_hashes or key in val_keys:
+            if (reserved_task(*key[:3]) and not allow_legacy_task_holdout) or digest in val_hashes or key in val_keys:
                 raise ValueError("validation/test initial state in SFT data")
             parse_call(row["tool"], json.dumps(row["arguments"], ensure_ascii=False))
             if not isinstance(row["context"], dict) or not isinstance(row["decision"], str):

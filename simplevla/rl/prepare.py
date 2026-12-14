@@ -16,6 +16,8 @@ def main():
     p.add_argument('--checkpoint', type=Path, required=True)
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--validation', type=Path, required=True)
+    p.add_argument('--rollout-config', type=Path, help='Hardware settings for screening')
+    p.add_argument('--policy-version', help='Explicit identifier of the frozen screening checkpoint')
     a = p.parse_args()
     store = Path(os.environ['DUALSYS_STORE'])
     out = a.out.resolve()
@@ -30,9 +32,11 @@ def main():
                     ignore=shutil.ignore_patterns('__pycache__'))
     (snapshot / 'rpent').symlink_to(ROOT / 'rpent', target_is_directory=True)
     config = json.loads((ROOT / 'simplevla/rl/configs/two_a800.json').read_text())
+    if a.rollout_config:
+        config.update(json.loads(a.rollout_config.read_text()))
     # Difficulty screening stays pass@4 independently of the training rollout budget.
     config.update(samples_per_group=4, parallel=16)
-    config.update(checkpoint=str(a.checkpoint.resolve()), policy_version='sft554-epoch10-step8320',
+    config.update(checkpoint=str(a.checkpoint.resolve()), policy_version=a.policy_version or a.checkpoint.resolve().name,
         vllm_python=os.environ['VLLM_PY'], sam_checkpoint=os.environ['SAM_CHECKPOINT'],
         openpi_root=os.environ['OPENPI_ROOT'], pi_checkpoint=os.environ['PI_CHECKPOINT'],
         train_python=str(store / 'envs/sft/bin/python'),

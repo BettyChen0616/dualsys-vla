@@ -22,7 +22,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def prepare(bank, previous_eval):
+def prepare(bank, previous_eval=None, exclusion_manifest=None):
     bank = bank.resolve()
     source = bank / "source"
     checks = dict((name, sha) for sha, name in
@@ -48,8 +48,14 @@ def prepare(bank, previous_eval):
     sys.path.insert(0, str(bank / "packages"))
     from simplevla.harness.runtime import configure_assets
     from simplevla.eval.captain_pro import state_hash
-    previous = json.loads((previous_eval / "contract.json").read_text())
-    excluded_hashes = {row["state_sha256"] for row in previous["cells"].values()}
+    if exclusion_manifest:
+        previous = json.loads(exclusion_manifest.read_text())
+        excluded_hashes = set(previous["state_hashes"])
+        if previous.get("schema") != "captain-pro800-exclusion-hashes/v1" or len(excluded_hashes) != 800:
+            raise ValueError("Expected the complete 800-state CaPtain exclusion manifest")
+    else:
+        previous = json.loads((previous_eval / "contract.json").read_text())
+        excluded_hashes = {row["state_sha256"] for row in previous["cells"].values()}
     entries, tasks, eval_cells, candidates, excluded = {}, [], [], [], []
     repairs = []
     with ExitStack() as resources:
@@ -144,6 +150,8 @@ def prepare(bank, previous_eval):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bank", type=Path, required=True)
-    parser.add_argument("--previous-eval", type=Path, required=True)
+    exclusion = parser.add_mutually_exclusive_group(required=True)
+    exclusion.add_argument("--previous-eval", type=Path)
+    exclusion.add_argument("--exclusion-manifest", type=Path)
     opts = parser.parse_args()
-    prepare(opts.bank, opts.previous_eval)
+    prepare(opts.bank, opts.previous_eval, opts.exclusion_manifest)

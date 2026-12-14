@@ -1,4 +1,4 @@
-"""One SwanLab point per committed outer step, persistent run identity and replay."""
+"""Log completed steps immediately; distinguish durable checkpoints on recovery."""
 import json
 from pathlib import Path
 import uuid
@@ -12,6 +12,15 @@ class CommittedLogger:
         self.total_steps=int(config['trainer']['total_training_steps'])
         self.root.mkdir(parents=True,exist_ok=True)
         identity=self.root/'swanlab_identity.json'
+        # A crash can leave completed-step metrics ahead of an async checkpoint.
+        # Preserve them as abandoned evidence and use a distinct cloud attempt.
+        abandoned=[p for p in (self.root/'metrics').glob('step-*.json')
+                   if int(p.stem.split('-')[-1])>self.latest()]
+        if abandoned:
+            archive=self.root/'metrics-abandoned'/uuid.uuid4().hex
+            archive.mkdir(parents=True)
+            for path in abandoned:path.rename(archive/path.name)
+            if identity.exists():identity.rename(archive/identity.name)
         if identity.exists():self.identity=json.loads(identity.read_text())
         else:
             self.identity={'id':uuid.uuid4().hex,'published_step':0}
@@ -39,9 +48,9 @@ class CommittedLogger:
         write_json(path,row)
         print(json.dumps(row,ensure_ascii=False),flush=True)
         self.replay()
-        if step in (1,3,self.total_steps) and self.latest()>=step:
-            write_json(self.root/'training_status.json',dict(committed_step=step,
-                status='complete' if step==self.total_steps else ('first_three_steps_healthy' if step==3 else 'first_step_committed'),
+        if step in (1,3,self.total_steps):
+            write_json(self.root/'training_status.json',dict(completed_step=step,committed_step=self.latest(),
+                status='complete' if step==self.total_steps else ('first_three_steps_healthy' if step==3 else 'first_step_completed'),
                 reward=data.get('rollout/reward_mean'),entropy=data.get('actor/entropy'),
                 swanlab_run_id=self.identity['id']))
 
@@ -50,10 +59,9 @@ class CommittedLogger:
         return int(p.read_text()) if p.exists() else 0
 
     def replay(self):
-        committed=self.latest()
         for p in sorted((self.root/'metrics').glob('step-*.json')):
             row=json.loads(p.read_text());step=row['step']
-            if self.identity['published_step']<step<=committed:
+            if self.identity['published_step']<step:
                 if self.enabled:
                     import swanlab
                     swanlab.log(row['data'],step=step)

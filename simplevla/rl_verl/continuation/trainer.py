@@ -95,7 +95,7 @@ class ContinuationTrainer(H1Trainer):
                 if smoke: cmd+=['--smoke']
                 env=os.environ.copy()
                 env.update(CUDA_VISIBLE_DEVICES='0,1,2,3',MUJOCO_GL='egl',PYOPENGL_PLATFORM='egl',
-                    __EGL_VENDOR_LIBRARY_FILENAMES=str(Path(c.simplevla.egl_library_path)/'10_nvidia.json'),
+                    __EGL_VENDOR_LIBRARY_FILENAMES=os.environ.get('__EGL_VENDOR_LIBRARY_FILENAMES',str(Path(c.simplevla.egl_library_path)/'10_nvidia.json')),
                     LD_LIBRARY_PATH=c.simplevla.egl_library_path+(':'+env['LD_LIBRARY_PATH'] if env.get('LD_LIBRARY_PATH') else ''),
                     PYTHONPATH=str(PROJECT/'rpent')+':'+str(PROJECT)+(':'+env['PYTHONPATH'] if env.get('PYTHONPATH') else ''))
                 for key in ('RANK','LOCAL_RANK','WORLD_SIZE','MASTER_ADDR','MASTER_PORT','CUDA_DEVICE_ORDER'):
@@ -110,7 +110,8 @@ class ContinuationTrainer(H1Trainer):
                         from simplevla.eval.serve import stop_owned
                         stop_owned(process)
                 status=json.loads((out/'status.json').read_text())
-                if status.get('stage')!='completed' or status.get('valid')!=(2 if smoke else 960):
+                expected=c.simplevla.get('evaluation_smoke_expected',2) if smoke else c.simplevla.get('evaluation_expected',960)
+                if status.get('stage')!='completed' or status.get('valid')!=expected:
                     raise RuntimeError('Boundary evaluation did not finish every valid episode')
         finally:
             self.actor_rollout_wg.set_actor_device('cuda')

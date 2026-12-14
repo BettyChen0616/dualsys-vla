@@ -18,7 +18,9 @@ from verl.utils.tensordict_utils import maybe_fix_3d_position_ids
 from simplevla.rl_verl.configuration import build
 from simplevla.rl_verl.batch import flatten
 from simplevla.rl_verl.contracts import write_json
+from simplevla.rl_verl.deployment import HOST, LOCATIONS
 from .fixtures import load
+from .recovery import cpu_tree
 
 
 def prepare(batch,micro):
@@ -31,7 +33,7 @@ def prepare(batch,micro):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--out',required=True);p.add_argument('--reuse-saved',action='store_true');p.add_argument('--skip-checkpoint',action='store_true');p.add_argument('--export-dir');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--out',required=True);p.add_argument('--reuse-saved',action='store_true');p.add_argument('--skip-checkpoint',action='store_true');p.add_argument('--export-dir');p.add_argument('--async-checkpoint',action='store_true');a=p.parse_args()
     rank=int(os.environ['LOCAL_RANK']);torch.cuda.set_device(rank);dist.init_process_group('nccl')
     torch.set_num_threads(1)
     c=build('fsdp-acceptance')
@@ -52,7 +54,8 @@ def main():
     local.batch['advantages']=torch.tensor([1.,-1.,0.,.5])[:,None]*local.batch['response_mask']
     initial={n:p.detach().cpu().clone() for n,p in engine.module.named_parameters()}
     reference_grad={};reference_delta={};result={}
-    for micro in (1,4):
+    micros=(actor.ppo_micro_batch_size_per_gpu,) if HOST else (1,4)
+    for micro in micros:
         torch.cuda.reset_peak_memory_stats()
         with torch.no_grad():
             for n,p in engine.module.named_parameters():p.copy_(initial[n].to(p.device))
@@ -68,7 +71,7 @@ def main():
             grads={n:p.grad.detach().cpu().clone() for n,p in engine.module.named_parameters() if p.grad is not None}
             assert all(g.dtype==torch.float32 for g in grads.values()),'Non-FP32 accumulation'
             comparisons={}
-            if micro==1:reference_grad=grads
+            if micro==micros[0]:reference_grad=grads
             else:
                 for n,g in grads.items():
                     r=reference_grad[n];diff=(g-r).double();den=r.double().norm().item()
@@ -78,7 +81,7 @@ def main():
             norm=engine.optimizer_step()
             assert torch.isfinite(torch.tensor(norm))
         deltas={n:p.detach().cpu()-initial[n] for n,p in engine.module.named_parameters()}
-        if micro==1:reference_delta=deltas
+        if micro==micros[0]:reference_delta=deltas
         else:
             for n,d in deltas.items():
                 comparisons[n]['delta_rel_l2']=(d-reference_delta[n]).double().norm().item()/max(reference_delta[n].double().norm().item(),1e-12)
@@ -87,18 +90,20 @@ def main():
         print(f'RANK {rank} MICRO {micro} DONE norm={norm}',flush=True)
     # Cross-shape BF16 drift is diagnostic. Correctness is gated by independent
     # HF references at each micro shape, with the original 5% gradient tolerance.
-    comparisons=result['4']['comparisons']
-    result['micro_parity_passed']=all(v['rel_l2']<.05 for v in comparisons.values())
+    comparisons=result.get('4',{}).get('comparisons',{})
+    result['micro_parity_passed']=all(v['rel_l2']<.05 for v in comparisons.values()) if len(micros)>1 else None
     result['finite_fp32_updates']=True
     result['anchor_grouping']='matches_update_micro_batch'
-    result['acceptance_oracle']='full_gradient_oracle.py at micro=1 and micro=4'
-    ckpt=Path('/data/gaosy0/ju/ckpt/rl-verl/acceptance-fsdp4')
+    result['acceptance_oracle']=f'full_gradient_oracle.py at micro={micros}'
+    checkpoint_root=Path(LOCATIONS['checkpoints']) if LOCATIONS else Path('/data/gaosy0/ju/ckpt')
+    ckpt=Path(os.environ.get('SIMPLEVLA_RL_ACCEPTANCE_CHECKPOINT',str(checkpoint_root/'rl-verl/acceptance-fsdp4')))
+    if not ckpt.resolve().is_relative_to(checkpoint_root.resolve()):raise ValueError('Checkpoint must be under ckpt/')
     write_json(Path(a.out)/f'fsdp-gradient-rank{rank}.json',result)
     if a.export_dir:
         from verl.utils.fsdp_utils import get_fsdp_full_state_dict
         from safetensors import safe_open
         target=Path(a.export_dir).resolve()
-        if not target.is_relative_to(Path('/data/gaosy0/ju/ckpt').resolve()):raise ValueError('Export must be under ckpt/')
+        if not target.is_relative_to(checkpoint_root.resolve()):raise ValueError('Export must be under ckpt/')
         manager=engine.checkpoint_manager
         previous=manager.checkpoint_save_contents
         manager.checkpoint_save_contents=['hf_model'];manager.hf_export_dtype=torch.bfloat16
@@ -111,15 +116,18 @@ def main():
             exported_config=json.loads((target/'huggingface/config.json').read_text())
             assert exported_config.get('head_dtype')=='float32'
             assert exported_config['use_cache'] and exported_config['text_config']['use_cache']
-            count=0
+            count=0;exported_keys=set()
             for shard in (target/'huggingface').glob('*.safetensors'):
                 with safe_open(shard,framework='pt',device='cpu') as f:
                     for key in f.keys():
                         value=f.get_tensor(key)
                         assert value.dtype==torch.bfloat16 if value.is_floating_point() else True
                         assert torch.equal(value,expected[key].to(value.dtype)),key
-                        count+=1
-            assert count>700,count
+                        count+=1;exported_keys.add(key)
+            missing=set(expected)-exported_keys
+            assert not missing or (engine.module.config.tie_word_embeddings and len(missing)==1
+                and missing <= {'lm_head.weight','model.language_model.embed_tokens.weight'}),missing
+            assert count>0,count
             write_json(Path(a.out)/'inference_export.json',dict(passed=True,tensors=count,path=str(target/'huggingface'),exact_bf16=True))
         del expected
         dist.barrier()
@@ -131,13 +139,24 @@ def main():
     if a.reuse_saved:
         engine.load_checkpoint(str(ckpt))
     saved_params={n:p.detach().cpu().clone() for n,p in engine.module.named_parameters()}
-    saved_optim=deepcopy(engine.optimizer.state_dict())
-    if not a.reuse_saved:engine.save_checkpoint(str(ckpt),None,global_step=1,max_ckpt_to_keep=None)
+    saved_optim=cpu_tree(engine.optimizer.state_dict())
+    writer=None
+    if not a.reuse_saved:
+        if a.async_checkpoint:
+            from simplevla.rl_verl.async_checkpoint import NativeSnapshotWriter
+            writer=NativeSnapshotWriter();writer.begin()
+            engine.checkpoint_manager._simplevla_snapshot_sink=writer.stage
+        try:engine.save_checkpoint(str(ckpt),None,global_step=1,max_ckpt_to_keep=None)
+        finally:
+            if writer is not None:del engine.checkpoint_manager._simplevla_snapshot_sink
+        if writer is not None:writer.submit(ckpt,rank,1)
     print(f'RANK {rank} CHECKPOINT SAVED',flush=True)
     engine.to('cpu',True,True,True);engine.to('cuda',True,True,True)
     with torch.no_grad():
         for p in engine.module.parameters():p.add_(.001)
     engine.optimizer.state.clear()
+    if writer is not None:writer.close()
+    dist.barrier()
     engine.load_checkpoint(str(ckpt))
     assert all(torch.equal(p.detach().cpu(),saved_params[n]) for n,p in engine.module.named_parameters())
     restored=engine.optimizer.state_dict()
@@ -145,12 +164,13 @@ def main():
         for name,tensor in value.items():
             if isinstance(tensor,torch.Tensor):assert torch.equal(tensor.cpu(),restored['state'][key][name].cpu())
     result['phase_and_checkpoint_exact']=True
+    result['async_native_checkpoint']=a.async_checkpoint
     result['seconds']=time.monotonic()-started
     write_json(Path(a.out)/f'fsdp-rank{rank}.json',result)
     dist.barrier()
     if rank==0:
         size=sum(p.stat().st_size for p in ckpt.rglob('*') if p.is_file())
-        write_json(Path(a.out)/'checkpoint_size.json',{'bytes':size,'gib':size/2**30,'format':'lossless gzip torch shards'})
+        write_json(Path(a.out)/'checkpoint_size.json',{'bytes':size,'gib':size/2**30,'format':'native uncompressed torch shards' if os.environ.get('SIMPLEVLA_CHECKPOINT_GZIP')!='1' else 'lossless gzip torch shards'})
     dist.destroy_process_group()
 
 

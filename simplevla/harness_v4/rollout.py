@@ -30,6 +30,10 @@ def parse_args(argv=None):
                    help="H1 policy behavior in the current framework (default), or earlier H4")
     p.add_argument("--planner", choices=("chat", "codex"), default="chat")
     p.add_argument("--reasoning-effort", choices=("low", "medium", "high", "xhigh"))
+    p.add_argument("--codex-budget-dir", type=Path,
+                   help="enable quota-guarded subscription teacher collection")
+    p.add_argument("--allow-uncapped-codex", action="store_true",
+                   help="explicitly accept that Codex CLI cannot enforce max_tokens=8192")
     p.add_argument("--model", default="qwen3.8-27b")
     p.add_argument("--planner-url", default="http://127.0.0.1:8000/v1")
     p.add_argument("--max-turns", type=int, default=20)
@@ -47,6 +51,9 @@ def parse_args(argv=None):
     p.add_argument("--record-video", action="store_true")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args(argv)
+    if args.codex_budget_dir and (args.planner != "codex" or args.behavior_profile != "h1"
+                                 or not args.allow_uncapped_codex):
+        p.error("quota-guarded collection requires H1 Codex and --allow-uncapped-codex")
     if args.max_steps is None:
         args.max_steps = 600 if args.suite in {
             "libero_10", "libero_90", "libero_10_task", "libero_10_swap"} else 400
@@ -74,6 +81,12 @@ def main():
                   frame="table", primitive_frame="table", replan_steps=5,
                   source_hashes={str(f.name): hashlib.sha256(f.read_bytes()).hexdigest()
                                  for f in Path(__file__).parent.glob("*.py")})
+    if args.planner == "codex":
+        config.update(enable_thinking=None, temperature=None, max_output_tokens=None,
+                      reasoning_effort=args.reasoning_effort,
+                      planner_response_format="structured_json_adapter",
+                      requested_max_output_tokens=8192 if args.codex_budget_dir else None,
+                      server_token_cap_supported=False)
     from x_harness.benchmarks.libero.primitives import MACRO
     from simplevla.harness import runtime as native_module
     from simplevla.harness import protocol as native_protocol
@@ -110,6 +123,10 @@ def main():
                 video.append(runtime.raw)
             planner = (Planner(args.model, args.planner_url, profile=args.behavior_profile) if args.planner == "chat" else
                        CodexPlanner(args.model, args.reasoning_effort, profile=args.behavior_profile))
+            if args.codex_budget_dir:
+                from simplevla.sft.astra_planner import CollectionCodexPlanner
+                planner = CollectionCodexPlanner(args.model, args.reasoning_effort,
+                                                 args.codex_budget_dir, args.out)
             agent = Agent(planner, runtime, args, lambda value: emit(trace, value), lambda value: emit(audit, value))
             result = agent.run()
             result["init_state_sha256"] = runtime.init_sha256

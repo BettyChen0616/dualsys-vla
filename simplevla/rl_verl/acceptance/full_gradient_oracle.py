@@ -113,4 +113,4 @@ def main(out,micro=4):
     dist.destroy_process_group()
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--out',required=True);p.add_argument('--micro',type=int,choices=(1,4),default=4);a=p.parse_args();main(a.out,a.micro)
+    p=argparse.ArgumentParser();p.add_argument('--out',required=True);p.add_argument('--micro',type=int,choices=(1,2,4),default=4);a=p.parse_args();main(a.out,a.micro)

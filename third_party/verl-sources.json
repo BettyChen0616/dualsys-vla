@@ -1,0 +1,8 @@
+{
+  "base_commit": "60c9749c82cedacf968ba28acdef2f4ba023e5e7",
+  "base_bundle_sha256": "7b809ab50cff8588b3adf136850122250ebdba0433321389b741ce81d5846574",
+  "3090_patch_sha256": "62d7cbd869f2f4e663222e2f810d7c3f787d70329db126ba3b0ce4a539bfa5f2",
+  "a800_patch_sha256": "db29ae583e5c69c814f97d8709dfff1bbedfd8a9cbf533d07ab436f7f766cb1f",
+  "3090_manifest_sha256": "ce4e0771f27e46cb8d9feed03fa634b3444586b3f9db2c551ca4514dbb2053a2",
+  "a800_manifest_sha256": "60ae1c6fd34c50ea4fdb256aa97df92b7419f41a69585023a892e13cb9cd5a00"
+}

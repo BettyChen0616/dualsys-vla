@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from simplevla.rl_verl.configuration import build
 from simplevla.rl_verl.contracts import digest,write_json
 from simplevla.rl_verl.preflight import source_fingerprint,numerical_contract,inventory
+from simplevla.rl_verl.deployment import HOST
 
 
 def main():
@@ -30,16 +31,20 @@ def main():
         r=read(name);assert r['passed'],name
         if name=='hybrid_update.json':assert (r['groups'],r['n'],r['micro'])==(a.batch_size,a.rollout_n,a.micro)
     for rank in range(4):
-        assert read(f'matched_fsdp/fsdp-rank{rank}.json')['finite_fp32_updates']
+        r=read(f'matched_fsdp/fsdp-rank{rank}.json')
+        assert r['finite_fp32_updates']
+        if HOST and c.simplevla.checkpoint_policy.startswith('async_raw'):
+            assert r.get('async_native_checkpoint') and r.get('phase_and_checkpoint_exact')
     for rank in range(4):
-        for micro in (1,4):
+        for micro in ((a.micro,) if HOST else (1,4)):
             r=read(f'hf_oracle_micro{micro}/full-gradient-oracle-rank{rank}.json');assert r['passed']
         r=read(f'recovery-rank{rank}.json');assert r['passed']
     inv=inventory(c)
     write_json(root/'gates.json',dict(environment=inv['environment'],hardware=inv['hardware'],versions=inv['versions'],model_config_sha256=inv['model_config_sha256'],source_fingerprint=source_fingerprint(),numerical_contract=numerical_contract(c),
         evidence=evidence,G1='passed',G2='passed',G3='passed',G4='passed',
         G5='pending_first_complete_online_round',G6='component_restore_passed_online_resume_pending',
-        micro4='passed',gradient_reference='independent HF at matching micro=1 and micro=4 shapes',
+        micro4='passed' if not HOST or a.micro==4 else 'not_tested',
+        tested_micros=[a.micro] if HOST else [1,4],gradient_reference='independent HF at each tested micro shape',
         cross_micro_bf16_parity='diagnostic; not an invariant of BF16 batch shape',notes='Exact frozen runtime, selected micro and batch contract; evidence is mandatory.'))
     write_json(out/'kernel_manifest.json',inv)
     print(root/'gates.json')
