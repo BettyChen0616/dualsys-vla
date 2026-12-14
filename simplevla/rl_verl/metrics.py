@@ -9,6 +9,7 @@ class CommittedLogger:
     def __init__(self,project_name,experiment_name,default_backend,config):
         self.root=Path(config['simplevla']['run_dir'])
         self.ckpt=Path(config['trainer']['default_local_dir'])
+        self.config=config
         self.total_steps=int(config['trainer']['total_training_steps'])
         self.root.mkdir(parents=True,exist_ok=True)
         identity=self.root/'swanlab_identity.json'
@@ -28,7 +29,10 @@ class CommittedLogger:
         self.enabled='swanlab' in default_backend
         if self.enabled:
             import swanlab
-            swanlab.init(project=project_name,name=experiment_name,id=self.identity['id'],resume='allow',
+            from .swanlab_tracking import ACCOUNT, API_HOST, WEB_HOST, require_account
+            require_account(project_name)
+            swanlab.init(workspace=ACCOUNT, project=project_name,name=experiment_name,id=self.identity['id'],resume='allow',
+                         settings=swanlab.Settings(api_host=API_HOST, web_host=WEB_HOST),
                          config=config,log_dir=str(self.root/'swanlog'),mode='online',on_online_error='raise')
         # A crash after checkpoint commit but before final logging must retain reward/entropy.
         step=self.latest()
@@ -59,6 +63,8 @@ class CommittedLogger:
         return int(p.read_text()) if p.exists() else 0
 
     def replay(self):
+        from .swanlab_tracking import completed_evaluations, write_results
+        evaluations=completed_evaluations(self.root,self.config)
         for p in sorted((self.root/'metrics').glob('step-*.json')):
             row=json.loads(p.read_text());step=row['step']
             if self.identity['published_step']<step:
@@ -67,3 +73,18 @@ class CommittedLogger:
                     swanlab.log(row['data'],step=step)
                 self.identity['published_step']=step
                 write_json(self.root/'swanlab_identity.json',self.identity)
+        # Evaluation metrics have their own upload cursor. Recovering an
+        # already-logged training step must still publish a newly completed eval.
+        published=self.identity.setdefault('published_evaluations', {})
+        for step,data in sorted(evaluations.items()):
+            previous=published.get(str(step))
+            if previous is not None:
+                if previous!=data:
+                    raise RuntimeError('Published evaluation changed')
+                continue
+            if self.enabled:
+                import swanlab
+                swanlab.log(data,step=step)
+                published[str(step)]=data
+                write_json(self.root/'swanlab_identity.json',self.identity)
+        write_results(self.root,self.identity,evaluations)

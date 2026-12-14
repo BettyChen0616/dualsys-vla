@@ -6,8 +6,8 @@
 
 | 分支 / 标签 | SFT 与 RL 配置 | 交付状态 |
 | --- | --- | --- |
-| `release/3090` / `v2026.12.14-3090.1` | 2B；SFT ZeRO-2；RL FSDP1 DP4、vLLM TP4、32×8、micro1 | 包含 3090 原机完成 30-step 实验的代码；新安装仍须重新验收 |
-| `release/a800` / `v2026.12.14-a800.1` | 4B，双卡 SFT ZeRO-3，有效 batch 6，四卡 RL FSDP1 DP4、vLLM TP4、32×8、micro4 | A800 安装流程、测试范围见[验收记录](docs/deployment/validation.md) |
+| `release/3090` / `v2026.12.14-3090.2` | 2B；SFT ZeRO-2；RL FSDP1 DP4、vLLM TP4、32×8、micro1 | 包含 3090 原机完成 30-step 实验的代码；新安装仍须重新验收 |
+| `release/a800` / `v2026.12.14-a800.2` | 4B，双卡 SFT ZeRO-3，有效 batch 6，四卡 RL FSDP1 DP4、vLLM TP4、32×8、micro4 | A800 安装流程、测试范围见[验收记录](docs/deployment/validation.md) |
 
 两个分支共享 harness、数据及主要训练代码，区别集中在默认硬件 profile、部署说明和选择的 verl 补丁。请分别 clone，避免共用不同补丁的 `code/verl`。详细配置见 [3090](docs/deployment/3090.md) / [A800](docs/deployment/a800.md)。
 
@@ -67,6 +67,8 @@ dualsys-vla/
 4. **RL**：当前入口为 `simplevla.rl_verl`。每 outer step 32 cells × 8 episodes，32 环境滑动队列；FP32 主权重/梯度、BF16 计算，FA2 + FLA + causal-conv1d。只优化 planner，工具模型冻结。3090 每步异步保存恢复点，每 5 步导出权重并评测 LIBERO160。A800 每步异步保存，保留最新完整恢复点。每 5 步评测 LIBERO160，最后一步同时评测 LIBERO160 和 PRO800，保留 BF16 推理权重。
 
 训练/采集/评测采用 20 turn、短任务 400 控制步、Long 600 步、600 秒 episode 限额。H1 的 VLA 参数是 `duration_s`。环境曾经成功不等于正确 stop；基础设施错误单列，不作为任务失败凑数据。
+
+RL 使用 SwanLab 原账号 `janechen525` 和原项目 [simplevla-rl-verl](https://swanlab.cn/@janechen525/simplevla-rl-verl)。正式启动会核验登录。训练与完整评测指标汇入项目的实验表，登录条件与列名见[统一结果表说明](docs/deployment/README.md#swanlab-登录与统一结果表)。
 
 ## 结果与交接验收
 

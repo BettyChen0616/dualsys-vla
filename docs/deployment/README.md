@@ -187,12 +187,44 @@ cd "$DUALSYS_ROOT"
 
 产物为 `selected_mixed.tsv`、`rl_train.tsv` 和逐组统计；用同一冻结源码/命令恢复。筛选的旧轨迹不能作为新策略的on-policy rollout。**当前 verl 复现配置固定 RL840 的 SHA256 和840行**：可直接使用固定版本的 RL840；新筛出的不同规模/内容需在新实验中更新 dataset/contracts 的冻结检查与采样器验收，不得只重命名新文件替换旧manifest。`simplevla/rl/` 的历史两卡训练数值契约不同，不是当前四卡GRPO的推荐入口。
 
+## SwanLab 登录与统一结果表
+
+A800 和 3090 的正式 RL 实验都使用原账号 `janechen525`，workspace 为 `janechen525`，项目为 `simplevla-rl-verl`。[打开统一实验表](https://swanlab.cn/@janechen525/simplevla-rl-verl)。每个新 run ID 对应独立的一行，同一次实验断点续训沿用本地 `swanlab_identity.json` 中的实验 ID。
+
+安装训练环境并加载本机 `env.sh` 后执行以下命令。使用原账号的 API key，在交互提示中输入。凭据由账号持有人另行配置，不进入 GitHub 交接包。已有正确登录时直接运行检查即可。
+
+```bash
+"$TRAIN_PY" -m swanlab login --relogin --host https://api.swanlab.cn
+"$TRAIN_PY" -m simplevla.rl_verl.swanlab_tracking
+```
+
+检查会认证当前用户名并读取既有项目，不创建测试实验。输出应包含 `account=janechen525`、`project=simplevla-rl-verl` 和 `passed=true`。正式启动也会执行同一检查。未登录、登录了其他账号、项目不可访问或项目名被修改时，启动会报错并给出登录命令。先排除终端中旧的 `SWANLAB_API_KEY`，它可能覆盖本地登录凭据。CLI 登录与凭据优先级参见 [SwanLab 登录说明](https://docs.swanlab.cn/en/api/cli-swanlab-login.html) 和 [OpenAPI 说明](https://docs.swanlab.cn/en/guide_cloud/experiment_track/use-openapi.html)。
+
+在项目的实验表中选择这些指标的最后值，就能并排查看两种机器的实验结果。成功率采用 0–1 数值，每项同时记录分母与成功条数。
+
+| 表格列 | 含义 |
+| --- | --- |
+| 实验名称 | 命令中的 run ID，建议包含硬件及日期 |
+| `training/global_step` | 已完成的外层训练 step |
+| `rollout/reward_mean` | 训练 rollout 的平均 reward |
+| `actor/entropy` | 训练 entropy |
+| `eval/step` | 最近一次完整评测的 step |
+| `eval/libero160/successes` | LIBERO160 严格 stop 成功数 |
+| `eval/libero160/success_rate` | LIBERO160 成功率 |
+| `eval/libero160/valid` | LIBERO 有效评测条数，应为 160 |
+| `eval/pro800/successes` | PRO800 严格 stop 成功数 |
+| `eval/pro800/success_rate` | PRO800 成功率 |
+| `eval/pro800/valid` | PRO 有效评测条数，应为 800 |
+
+评测未完成时不上传该轮成功率，尚未做 PRO 的实验对应列留空。旧实验里没有上传的评测列也会留空，可以从历史报告查到原始值。新日志代码会在每个运行目录生成 `results.csv`，逐 step 合并 reward、entropy 和已完成评测结果，便于下载和复核。同一轮评测补跑成功后可补传结果，已经登记上传的结果不会再次发送。SwanLab 项目表用于跨机器、跨实验比较，本地 CSV 用于逐 step 查看单次实验。
+
 ## 7. GRPO 验收、训练与恢复
 
 本节代码块仅供 3090。**A800 请跳到 [四卡验收与启动](a800.md#验证并启动-grpo)**。先为实际选择的 SFT checkpoint 生成新配置并 source。四卡必须空闲；登录只保存本地凭据：
 
 ```bash
-"$TRAIN_PY" -m swanlab login
+"$TRAIN_PY" -m swanlab login --relogin --host https://api.swanlab.cn
+"$TRAIN_PY" -m simplevla.rl_verl.swanlab_tracking
 # 冻结本机依赖与真实算子路由，不复制仓库中的旧 runtime-lock。
 "$TRAIN_PY" -m simplevla.rl_verl.runtime --freeze
 # 3090：先解析，再以完全相同的32×8/micro1/30step配置验收。
