@@ -26,9 +26,25 @@ class HostTrainer(H1Trainer):
     def fit(self):
         pointer = Path(self.config.trainer.default_local_dir) / 'latest_checkpointed_iteration.txt'
         if pointer.exists() and int(pointer.read_text()) == self.total_training_steps:
-            self.global_steps = 0
-            self._load_checkpoint()  # Finish an interrupted final boundary evaluation only.
-            self._shutdown_dump_executor()
+            from omegaconf import OmegaConf
+            logger = self.logger_cls(
+                project_name=self.config.trainer.project_name,
+                experiment_name=self.config.trainer.experiment_name,
+                default_backend=self.config.trainer.logger,
+                config=OmegaConf.to_container(self.config, resolve=True))
+            error = None
+            try:
+                self.global_steps = 0
+                self._load_checkpoint()  # Complete and publish an interrupted final evaluation.
+                logger.replay()
+                self._shutdown_dump_executor()
+            except BaseException as exc:
+                error = repr(exc)
+                raise
+            finally:
+                if 'swanlab' in self.config.trainer.logger:
+                    import swanlab
+                    swanlab.finish(state='crashed' if error else 'success', error=error)
             return
         try:
             return super().fit()

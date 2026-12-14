@@ -43,6 +43,9 @@ def main():
     # The sampler imports Ray. Verify the installed environment first, before
     # Ray can add its vendored packages to the import path.
     if not args.resolve_only:
+        if 'swanlab' in c.trainer.logger:
+            from .swanlab_tracking import require_account
+            write_json(out/'swanlab_preflight.json', require_account(c.trainer.project_name))
         if PATHS:
             from .host_entry import require_idle
             require_idle()
