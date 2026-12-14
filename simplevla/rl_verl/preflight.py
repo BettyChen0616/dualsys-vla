@@ -84,7 +84,7 @@ def preflight(c,out,reuse_existing_infra=False):
     qualified = all(gates.get(k)=='passed' for k in ['G1','G2','G3','G4'])
     if reuse_existing_infra:
         qualified = qualified or (
-            c.simplevla.get('deployment') == 'a800-2b-round2-gpu01234' and
+            c.simplevla.get('deployment') == 'a800-2b-round2-gpu0123' and
             gates.get('validation_mode') == 'current_core_established_a800_infra' and
             gates.get('G1') == gates.get('G2') == 'passed' and
             gates.get('G3') == 'tp4_passed_tools_reused' and

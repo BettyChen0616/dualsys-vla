@@ -15,7 +15,7 @@ def test_acceptance_preserves_requested_contract(tmp_path):
     for host, micro, deployment, expected in (
             ({'name':'3090'}, 1, 'roilab201-four-3090', ['1']),
             ({}, 4, None, ['1','4']),
-            ({}, 4, 'a800-2b-round2-gpu01234', ['4'])):
+            ({}, 4, 'a800-2b-round2-gpu0123', ['4'])):
         out = tmp_path/(deployment or 'legacy-a800')
         c = NS(simplevla=NS(run_dir=str(out), project_root=str(ROOT), deployment=deployment,
                            checkpoint_policy='async_raw_each_step', run_id='release-test'),
@@ -42,7 +42,7 @@ def test_acceptance_preserves_requested_contract(tmp_path):
 def test_acceptance_records_failed_subprocess(tmp_path):
     from simplevla.rl_verl.acceptance import host_suite
     c = NS(simplevla=NS(run_dir=str(tmp_path), project_root=str(ROOT),
-            deployment='a800-2b-round2-gpu01234', checkpoint_policy='async_raw_each_step', run_id='failure-test'),
+            deployment='a800-2b-round2-gpu0123', checkpoint_policy='async_raw_each_step', run_id='failure-test'),
         trainer=NS(default_local_dir=str(tmp_path/'ckpt'), total_training_steps=30),
         data=NS(train_batch_size=32),
         actor_rollout_ref=NS(actor=NS(ppo_micro_batch_size_per_gpu=4), rollout=NS(n=8)))

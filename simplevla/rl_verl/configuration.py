@@ -106,12 +106,12 @@ def build(run_id,micro=None,total_steps=30,pi_gpu=0,sam_gpu=1,render_gpus=(2,3),
         c.simplevla.final_evaluation_expected = 960
         c.simplevla.evaluation_ports = [19500,19514,19521]
         c.data.simplevla_evaluation_manifests = PATHS['evaluation_manifests']
-        if PATHS.get('experiment') == 'a800-2b-round2-gpu01234':
+        if PATHS.get('experiment') == 'a800-2b-round2-gpu0123':
             c.simplevla.deployment = PATHS['experiment']
-            c.simplevla.gpus = [0,1,2,3,4]
-            c.simplevla.pi_gpu = c.simplevla.sam_gpu = 4
+            c.simplevla.gpus = [0,1,2,3]
+            c.simplevla.pi_gpu, c.simplevla.sam_gpu = 0, 1
             c.simplevla.evaluation_parallel = 32
-            c.simplevla.evaluation_tool_gpu = 4
+            c.simplevla.evaluation_tool_gpu = 1
             c.simplevla.model_label = 'qwen35-2b-round2'
             c.simplevla.evaluation_datasets = ['libero160','pro800']
             c.simplevla.evaluation_expected = 960
@@ -176,11 +176,11 @@ def validate(c):
                 list(s.final_evaluation_datasets) != ['libero160','pro800'] or
                 s.checkpoint_policy != 'async_raw_each_step_latest_only'):
             raise ValueError('A800 requires latest recovery and the five-step/final evaluation schedule')
-        if PATHS.get('experiment') and (list(s.gpus) != [0,1,2,3,4] or
-                s.pi_gpu != 4 or s.sam_gpu != 4 or list(s.render_gpus) != [2,3] or
-                s.evaluation_parallel != 32 or s.evaluation_tool_gpu != 4 or
+        if PATHS.get('experiment') and (list(s.gpus) != [0,1,2,3] or
+                s.pi_gpu != 0 or s.sam_gpu != 1 or list(s.render_gpus) != [2,3] or
+                s.evaluation_parallel != 32 or s.evaluation_tool_gpu != 1 or
                 s.evaluation_expected != 960 or s.final_evaluation_expected != 960):
-            raise ValueError('Round2 requires DP4/TP4 on 0–3, tools on 4 and 32 evaluation slots')
+            raise ValueError('Round2 requires DP4/TP4 on 0–3, PI0/SAM1, evaluation tools1 and 32 slots')
     if HOST:
         if list(s.gpus)!=[0,1,2,3] or s.pi_gpu!=0 or s.sam_gpu!=1 or list(s.render_gpus)!=[2,3]:
             raise ValueError('3090 deployment requires PI0/SAM1/EGL2,3 and DP4/TP4')

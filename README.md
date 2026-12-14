@@ -70,7 +70,7 @@ dualsys-vla/
 
 RL 使用 SwanLab 原账号 `janechen525` 和原项目 [simplevla-rl-verl](https://swanlab.cn/@janechen525/simplevla-rl-verl)。正式启动会核验登录。训练与完整评测指标汇入项目的实验表，登录条件与列名见[统一结果表说明](docs/deployment/README.md#swanlab-登录与统一结果表)。
 
-A800 的可选 [2B 第二轮 30-step 配方](docs/rl2b_round2_a800_1215.md) 从第一轮 step30 的 HF 导出起步，使用 GPU 0–3 训练、GPU 4 工具服务，32×8、micro4，每 5 步评测 LIBERO160 + PRO800。该配方单独配置，默认 4B 配方保持原有排期。
+A800 的可选 [2B 第二轮 30-step 配方](docs/rl2b_round2_a800_1215.md) 从第一轮 step30 的 HF 导出起步，沿用原 A800 四卡布局：GPU 0–3 训练，π0.5 在卡 0、SAM3 在卡 1，32×8、micro4，每 5 步评测 LIBERO160 + PRO800。该配方单独配置，默认 4B 配方保持原有排期。
 
 ## 结果与交接验收
 

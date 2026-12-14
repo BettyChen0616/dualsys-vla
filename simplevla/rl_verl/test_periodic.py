@@ -150,7 +150,7 @@ def test_a800_periodic_and_final_plan(tmp_path, round2):
     from .configuration import PATHS
     if not PATHS:
         pytest.skip('A800 path configuration only')
-    with patch.dict(PATHS, experiment='a800-2b-round2-gpu01234' if round2 else None):
+    with patch.dict(PATHS, experiment='a800-2b-round2-gpu0123' if round2 else None):
         _check_a800_plan(tmp_path, round2)
 
 
@@ -179,10 +179,10 @@ def _check_a800_plan(tmp_path, round2):
                 assert {k:len(v) for k,v in cells.items()} == ({'libero160':160,'pro800':800} if round2 else {'libero160':160})
                 assert ('initial_state_bank_sha256' in plan) == round2
                 if round2:
-                    assert plan['parallel'] == 32 and plan['gpus'] == [0,1,2,3,4]
-                    assert plan['pi_gpu'] == plan['sam_gpu'] == '4'
+                    assert plan['parallel'] == 32 and plan['gpus'] == [0,1,2,3]
+                    assert plan['pi_gpu'] == plan['sam_gpu'] == '1'
                     assert plan['plan_gpu'] == '0' and plan['render_gpus'] == '2,3'
-                    assert c.simplevla.pi_gpu == c.simplevla.sam_gpu == 4
+                    assert (c.simplevla.pi_gpu,c.simplevla.sam_gpu) == (0,1)
                     assert c.simplevla.evaluation_expected == 960
                     assert c.actor_rollout_ref.rollout.tensor_model_parallel_size == 4
             _, plan, cells = prepare(name, total)

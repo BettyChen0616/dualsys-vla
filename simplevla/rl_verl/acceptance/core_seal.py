@@ -8,24 +8,33 @@ from ..contracts import digest, write_json
 from ..preflight import inventory, numerical_contract
 
 
-def main(run_id):
+def main(run_id, evidence_run=None):
     c = build(run_id)
-    assert c.simplevla.get('deployment') == 'a800-2b-round2-gpu01234'
+    assert c.simplevla.get('deployment') == 'a800-2b-round2-gpu0123'
     assert (c.data.train_batch_size,c.actor_rollout_ref.rollout.n,
             c.actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu) == (32,8,4)
     out = Path(c.simplevla.run_dir)
     root = out/'acceptance'
+    source = out.parent/evidence_run/'acceptance' if evidence_run else root
+    if evidence_run:
+        assert '/' not in evidence_run and evidence_run not in ('.','..')
+        previous_core = json.loads((source/'gates.json').read_text())
+        current = numerical_contract(c)
+        # A new run name changes tracing metadata, not rollout numerics.
+        current['rollout']['trace']['experiment_name'] = previous_core['numerical_contract']['rollout']['trace']['experiment_name']
+        for key in ('model','actor','rollout','algorithm','dp','envs','comparison_reference_run','egl_library_path'):
+            assert previous_core['numerical_contract'][key] == current[key], key
     evidence = []
     def read(name):
-        p = root/name
+        p = source/name
         value = json.loads(p.read_text())
-        evidence.append(dict(path=name,sha256=digest(p)))
+        evidence.append(dict(path=str(p) if evidence_run else name,sha256=digest(p)))
         return value
-    tests = ET.parse(root/'contracts.xml').getroot()
+    tests = ET.parse(source/'contracts.xml').getroot()
     suites = list(tests) if tests.tag == 'testsuites' else [tests]
     assert sum(int(s.get('tests',0)) for s in suites) >= 44
     assert all(int(s.get('failures',0)) == int(s.get('errors',0)) == 0 for s in suites)
-    evidence.append(dict(path='contracts.xml',sha256=digest(root/'contracts.xml')))
+    evidence.append(dict(path=str(source/'contracts.xml') if evidence_run else 'contracts.xml',sha256=digest(source/'contracts.xml')))
     for name in ('transport.json','fp32_oracle.json','qwen35_forward.json','kernels.json',
                  'hybrid_probability.json','hybrid_sync.json','hybrid_update.json',
                  'matched_fsdp/inference_export.json'):
@@ -40,7 +49,7 @@ def main(run_id):
         assert r['finite_fp32_updates'] and r['phase_and_checkpoint_exact'] and r['async_native_checkpoint']
         assert read(f'hf_oracle_micro4/full-gradient-oracle-rank{rank}.json')['passed']
         name = f'hf_oracle_micro1/full-gradient-oracle-rank{rank}.json'
-        if (root/name).exists(): diagnostics.append(dict(path=name,passed=read(name)['passed']))
+        if (source/name).exists(): diagnostics.append(dict(path=name,passed=read(name)['passed']))
     inv = inventory(c)
     previous = Path(c.simplevla.run_dir).parent/'a800-release-1214/acceptance'
     previous_gates = json.loads((previous/'gates.json').read_text())
@@ -49,10 +58,11 @@ def main(run_id):
     for name in ('gates.json','tools_smoke.json','recovery-rank0.json'):
         p = previous/name
         evidence.append(dict(path=str(p),sha256=digest(p)))
-    if (root/'tools_smoke.json').exists():
+    if not evidence_run and (root/'tools_smoke.json').exists():
         assert read('tools_smoke.json')['passed']
     write_json(root/'gates.json',dict(
         validation_mode='current_core_established_a800_infra',
+        numerical_evidence_run=evidence_run or run_id,
         environment=inv['environment'],hardware=inv['hardware'],versions=inv['versions'],
         model_config_sha256=inv['model_config_sha256'],source_fingerprint=inv['source_fingerprint'],
         numerical_contract=numerical_contract(c),evidence=evidence,tested_micros=[4],
@@ -70,4 +80,5 @@ def main(run_id):
 
 if __name__ == '__main__':
     p=argparse.ArgumentParser();p.add_argument('--run-id',required=True)
-    main(p.parse_args().run_id)
+    p.add_argument('--evidence-run',help='Reuse identical DP4/TP4 numerical evidence when only tool placement changes')
+    a=p.parse_args();main(a.run_id,a.evidence_run)
