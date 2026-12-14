@@ -2,7 +2,7 @@
 
 冻结官方 **π0.5**，通过 Qwen3.5 planner 的 SFT / GRPO 学习工具选择、VLA 指令语言与粒度、恢复和停止时机。当前正式协议为 **H1**，运行在重构后的 `simplevla/harness_v4/` 框架；`harness-version=4` 不表示使用 H4 prompt。
 
-**当前分支：`release/3090`，默认配置：4×RTX 3090 / Qwen3.5-2B。** 更新时间：2026-12-14（北京时间）。
+**当前分支：`release/a800`，默认配置：4×A800 / Qwen3.5-4B；本次分支由目标机验收。** 更新时间：2026-12-14（北京时间）。
 
 | 分支 / 标签 | SFT 与 RL 配置 | 交付状态 |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 ## 从零安装
 
 ```bash
-git clone --branch release/3090 https://github.com/BettyChen0616/dualsys-vla.git
+git clone --branch release/a800 https://github.com/BettyChen0616/dualsys-vla.git
 cd dualsys-vla
 python3 scripts/deploy/bootstrap.py
 export DUALSYS_STORE=/absolute/path/to/dualsys-storage
