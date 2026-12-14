@@ -18,7 +18,7 @@ def prepare(run_id, step, smoke=False):
         raise ValueError('Unexpected evaluation boundary')
     final = a800 and step == c['trainer']['total_training_steps']
     datasets = s['final_evaluation_datasets'] if final else s['evaluation_datasets']
-    if datasets != (['libero160', 'pro800'] if final else ['libero160']):
+    if datasets not in (['libero160'], ['libero160', 'pro800']) or (final and datasets != ['libero160','pro800']):
         raise ValueError('Unexpected evaluation datasets')
     here = training / ('acceptance/eval-smoke' if smoke else f'evaluations/step-{step:06d}')
     here.mkdir(parents=True, exist_ok=True)
@@ -27,7 +27,7 @@ def prepare(run_id, step, smoke=False):
     ports = s['evaluation_ports']
     plan = dict(run_dir=str(here), checkpoint=str(source / 'actor/huggingface'),
         source_checkpoint=str(source), checkpoint_root=str(root), update_index=step,
-        retained_inference_only=not a800, model=f'qwen35-{"4b" if a800 else "2b"}-rl-step{step}',
+        retained_inference_only=not a800, model=f'{s.get("model_label", "qwen35-4b" if a800 else "qwen35-2b")}-rl-step{step}',
         eval_python=s['env_python'], vllm_python=locations['python'], openpi_root=s['openpi_root'],
         pi_checkpoint=s['pi_checkpoint'], sam_checkpoint=s['sam_checkpoint'],
         plan_gpu='0,1', sam_gpu='3', pi_gpu='3', render_gpus='2', parallel=16, gpus=[0,1,2,3],
@@ -35,6 +35,9 @@ def prepare(run_id, step, smoke=False):
         datasets=[], smoke=smoke, manifest_sha256={})
     if a800:
         plan.update(plan_gpu='0', sam_gpu='1', pi_gpu='1', render_gpus='2,3', gpu_memory_utilization=.80)
+        plan.update(parallel=s.get('evaluation_parallel',16), gpus=s['gpus'])
+        if 'evaluation_tool_gpu' in s:
+            plan.update(sam_gpu=str(s['evaluation_tool_gpu']), pi_gpu=str(s['evaluation_tool_gpu']))
     cells = {}
     for name in datasets:
         pro = name == 'pro800'

@@ -22,6 +22,8 @@ def main():
     p.add_argument('--sam-gpu',type=int,default=1)
     p.add_argument('--render-gpus',default='2,3')
     p.add_argument('--resolve-only',action='store_true')
+    p.add_argument('--reuse-established-a800-infra', action='store_true',
+                   help='Use exact current-model core gates and reuse established A800 tool/sampler infrastructure')
     p.add_argument('overrides',nargs='*')
     args=p.parse_args()
     if args.cpu_offload:
@@ -48,9 +50,9 @@ def main():
             write_json(out/'swanlab_preflight.json', require_account(c.trainer.project_name))
         if PATHS:
             from .host_entry import require_idle
-            require_idle()
+            require_idle(gpus=tuple(c.simplevla.gpus))
         from .preflight import preflight
-        preflight(c,out)
+        preflight(c,out,reuse_existing_infra=args.reuse_established_a800_infra)
     if PATHS and args.total_steps == 30 and args.batch_size == 32 and args.rollout_n == 8:
         from .continuation.schedule import build_schedule, check_historical_schedule
         schedule = build_schedule(c, preview=True)

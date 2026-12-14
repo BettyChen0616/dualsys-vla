@@ -7,6 +7,7 @@ import sys
 
 from simplevla.rl_verl.contracts import write_json
 from simplevla.rl_verl.deployment import HOST
+from .scope import gradient_micros
 
 
 def run(c):
@@ -34,24 +35,35 @@ def run(c):
         ('fsdp',four+['simplevla.rl_verl.acceptance.fsdp','--out',str(out/'matched_fsdp'),
                      '--export-dir',str(export)]+(['--async-checkpoint'] if getattr(c.simplevla, 'checkpoint_policy', '').startswith('async_raw') else [])),
         *[(f'gradient-{m}',four+['simplevla.rl_verl.acceptance.full_gradient_oracle','--micro',str(m),
-                              '--out',str(out/f'hf_oracle_micro{m}')]) for m in ((micro,) if HOST else (1,4))],
+                              '--out',str(out/f'hf_oracle_micro{m}')]) for m in gradient_micros(c)],
         ('hybrid',single+['simplevla.rl_verl.acceptance.hybrid','--run-id',c.simplevla.run_id,
                         '--batch-size',str(c.data.train_batch_size),'--rollout-n',str(c.actor_rollout_ref.rollout.n)]),
         ('environment',single+['simplevla.rl_verl.acceptance.env_smoke','--run-id',c.simplevla.run_id]),
         ('recovery',four+['simplevla.rl_verl.acceptance.recovery','--out',str(out)]),
     ]
     for name,command in stages:
-        write_json(out/'stage.json',{'stage':name,'passed':False})
-        with (out/f'{name}.log').open('x') as log:
-            subprocess.run(command,env=env,cwd=c.simplevla.project_root,stdout=log,
-                           stderr=subprocess.STDOUT,check=True)
+        write_json(out/'stage.json',{'stage':name,'passed':False,'state':'running'})
+        try:
+            with (out/f'{name}.log').open('x') as log:
+                subprocess.run(command,env=env,cwd=c.simplevla.project_root,stdout=log,
+                               stderr=subprocess.STDOUT,check=True)
+        except Exception as error:
+            write_json(out/'stage.json',dict(stage=name,passed=False,state='failed',
+                error=repr(error),returncode=getattr(error,'returncode',None)))
+            raise
     shutil.copyfile(out/'matched_fsdp/inference_export.json',out/'inference_export.json')
     command=single+['simplevla.rl_verl.acceptance.seal','--run-id',c.simplevla.run_id,
                     '--micro',str(micro),'--batch-size',str(c.data.train_batch_size),'--rollout-n',str(c.actor_rollout_ref.rollout.n),'--total-steps',str(c.trainer.total_training_steps)]
-    with (out/'seal.log').open('x') as log:
-        subprocess.run(command,env=env,cwd=c.simplevla.project_root,stdout=log,
-                       stderr=subprocess.STDOUT,check=True)
-    write_json(out/'stage.json',{'stage':'G1-G4_complete','passed':True,
+    write_json(out/'stage.json',dict(stage='seal',passed=False,state='running'))
+    try:
+        with (out/'seal.log').open('x') as log:
+            subprocess.run(command,env=env,cwd=c.simplevla.project_root,stdout=log,
+                           stderr=subprocess.STDOUT,check=True)
+    except Exception as error:
+        write_json(out/'stage.json',dict(stage='seal',passed=False,state='failed',
+            error=repr(error),returncode=getattr(error,'returncode',None)))
+        raise
+    write_json(out/'stage.json',{'stage':'G1-G4_complete','passed':True,'state':'completed',
                                'online_round_and_resume':'pending actual two-step rollout'})
 
 
@@ -66,9 +78,10 @@ def main():
     p.add_argument('--total-steps', type=int, default=30)
     p.add_argument('--micro-batch-size', type=int, choices=(1,) if HOST else (4,), default=1 if HOST else 4)
     a=p.parse_args()
-    require_idle()
-    run(build(a.run_id, micro=a.micro_batch_size, total_steps=a.total_steps,
-              batch_size=a.batch_size, rollout_n=a.rollout_n))
+    c=build(a.run_id, micro=a.micro_batch_size, total_steps=a.total_steps,
+            batch_size=a.batch_size, rollout_n=a.rollout_n)
+    require_idle(gpus=tuple(c.simplevla.gpus))
+    run(c)
 
 
 if __name__ == '__main__':

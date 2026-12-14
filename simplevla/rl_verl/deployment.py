@@ -44,6 +44,8 @@ def load_paths():
             raise ValueError(f'Expected absolute deployment path: {key}')
     if HOST:
         raise ValueError('Choose either 3090 HOST or A800 PATHS, not both')
+    if value.get('experiment') not in (None, 'a800-2b-round2-gpu01234'):
+        raise ValueError('Unknown A800 experiment')
     return value
 
 

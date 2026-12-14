@@ -145,7 +145,16 @@ def test_a800_final_eval_needs_both_datasets_on_resume(tmp_path):
     assert json.loads((tmp_path / 'inference_model.json').read_text())['step'] == 30
 
 
-def test_a800_periodic_and_final_plan(tmp_path):
+@pytest.mark.parametrize('round2', [False, True])
+def test_a800_periodic_and_final_plan(tmp_path, round2):
+    from .configuration import PATHS
+    if not PATHS:
+        pytest.skip('A800 path configuration only')
+    with patch.dict(PATHS, experiment='a800-2b-round2-gpu01234' if round2 else None):
+        _check_a800_plan(tmp_path, round2)
+
+
+def _check_a800_plan(tmp_path, round2):
     from omegaconf import OmegaConf
     from .configuration import PATHS, build
     from .host_evaluation import prepare
@@ -162,13 +171,20 @@ def test_a800_periodic_and_final_plan(tmp_path):
         run.mkdir(parents=True)
         (run/'resolved_config.json').write_text(json.dumps(OmegaConf.to_container(c,resolve=True)))
         with patch.dict('simplevla.rl_verl.host_evaluation.PATHS', storage=str(tmp_path)):
-            for step in expected[:-1]:
-                _, plan, cells = prepare(name, step)
-                assert list(cells) == ['libero160'] and len(cells['libero160']) == 160
-                assert 'initial_state_bank_sha256' not in plan
             bank = tmp_path / 'data/captain-pro800'
             bank.mkdir(parents=True, exist_ok=True)
             (bank / 'contract.json').write_text('{}')
+            for step in expected[:-1]:
+                _, plan, cells = prepare(name, step)
+                assert {k:len(v) for k,v in cells.items()} == ({'libero160':160,'pro800':800} if round2 else {'libero160':160})
+                assert ('initial_state_bank_sha256' in plan) == round2
+                if round2:
+                    assert plan['parallel'] == 32 and plan['gpus'] == [0,1,2,3,4]
+                    assert plan['pi_gpu'] == plan['sam_gpu'] == '4'
+                    assert plan['plan_gpu'] == '0' and plan['render_gpus'] == '2,3'
+                    assert c.simplevla.pi_gpu == c.simplevla.sam_gpu == 4
+                    assert c.simplevla.evaluation_expected == 960
+                    assert c.actor_rollout_ref.rollout.tensor_model_parallel_size == 4
             _, plan, cells = prepare(name, total)
             assert {name:len(v) for name,v in cells.items()} == {'libero160':160, 'pro800':800}
             assert plan['source_checkpoint'].endswith(f'/global_step_{total}')

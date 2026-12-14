@@ -76,13 +76,21 @@ def inventory(c):
                 model_config_sha256=digest(Path(c.actor_rollout_ref.model.path)/'config.json'))
 
 
-def preflight(c,out):
+def preflight(c,out,reuse_existing_infra=False):
     inv=inventory(c);write_json(out/'kernel_manifest.json',inv)
     if inv['verl_head']!=VERL_SHA:raise RuntimeError('Reference version drift')
     acceptance=out/'acceptance/gates.json'
     gates=json.loads(acceptance.read_text()) if acceptance.exists() else {}
-    if gates.get('source_fingerprint')!=inv['source_fingerprint'] or any(
-            gates.get(k)!='passed' for k in ['G1','G2','G3','G4']):
+    qualified = all(gates.get(k)=='passed' for k in ['G1','G2','G3','G4'])
+    if reuse_existing_infra:
+        qualified = qualified or (
+            c.simplevla.get('deployment') == 'a800-2b-round2-gpu01234' and
+            gates.get('validation_mode') == 'current_core_established_a800_infra' and
+            gates.get('G1') == gates.get('G2') == 'passed' and
+            gates.get('G3') == 'tp4_passed_tools_reused' and
+            gates.get('G4') == 'native_component_restore_passed' and
+            gates.get('tested_micros') == [c.actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu])
+    if gates.get('source_fingerprint')!=inv['source_fingerprint'] or not qualified:
         raise RuntimeError('Online update requires G1–G4 runtime acceptance for this source fingerprint; see acceptance/')
     if gates.get('environment')!=inv['environment'] or gates.get('versions')!=inv['versions'] or gates.get('model_config_sha256')!=inv['model_config_sha256']:
         raise RuntimeError('Dependency versions or model configuration differ from acceptance')

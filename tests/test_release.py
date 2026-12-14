@@ -12,9 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_acceptance_preserves_requested_contract(tmp_path):
     from simplevla.rl_verl.acceptance import host_suite
-    for host, micro in (({'name':'3090'}, 1), ({}, 4)):
-        out = tmp_path/str(micro)
-        c = NS(simplevla=NS(run_dir=str(out), project_root=str(ROOT), checkpoint_policy='async_raw_each_step', run_id='release-test'),
+    for host, micro, deployment, expected in (
+            ({'name':'3090'}, 1, 'roilab201-four-3090', ['1']),
+            ({}, 4, None, ['1','4']),
+            ({}, 4, 'a800-2b-round2-gpu01234', ['4'])):
+        out = tmp_path/(deployment or 'legacy-a800')
+        c = NS(simplevla=NS(run_dir=str(out), project_root=str(ROOT), deployment=deployment,
+                           checkpoint_policy='async_raw_each_step', run_id='release-test'),
                trainer=NS(default_local_dir=str(out/'ckpt'), total_training_steps=30),
                data=NS(train_batch_size=32),
                actor_rollout_ref=NS(actor=NS(ppo_micro_batch_size_per_gpu=micro), rollout=NS(n=8)))
@@ -31,7 +35,24 @@ def test_acceptance_preserves_requested_contract(tmp_path):
         assert seal[seal.index('--micro')+1] == str(micro)
         assert '--async-checkpoint' in fsdp
         gradients = [x for x in commands if 'simplevla.rl_verl.acceptance.full_gradient_oracle' in x]
-        assert [x[x.index('--micro')+1] for x in gradients] == (['1'] if host else ['1','4'])
+        assert [x[x.index('--micro')+1] for x in gradients] == expected
+        assert json.loads((out/'acceptance/stage.json').read_text())['state'] == 'completed'
+
+
+def test_acceptance_records_failed_subprocess(tmp_path):
+    from simplevla.rl_verl.acceptance import host_suite
+    c = NS(simplevla=NS(run_dir=str(tmp_path), project_root=str(ROOT),
+            deployment='a800-2b-round2-gpu01234', checkpoint_policy='async_raw_each_step', run_id='failure-test'),
+        trainer=NS(default_local_dir=str(tmp_path/'ckpt'), total_training_steps=30),
+        data=NS(train_batch_size=32),
+        actor_rollout_ref=NS(actor=NS(ppo_micro_batch_size_per_gpu=4), rollout=NS(n=8)))
+    error = host_suite.subprocess.CalledProcessError(17, ['failed-check'])
+    with patch.object(host_suite, 'HOST', {}), patch.object(host_suite.subprocess,'run',side_effect=error):
+        with pytest.raises(host_suite.subprocess.CalledProcessError):
+            host_suite.run(c)
+    status = json.loads((tmp_path/'acceptance/stage.json').read_text())
+    assert status['stage'] == 'runtime' and status['state'] == 'failed'
+    assert status['returncode'] == 17 and not status['passed']
 
 
 def test_legacy_task_exception_never_allows_eval_state(tmp_path):
