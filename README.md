@@ -6,10 +6,12 @@
 
 | 分支 / 标签 | SFT 与 RL 配置 | 交付状态 |
 | --- | --- | --- |
-| `release/3090` / `v2026.12.14-3090` | 2B；SFT ZeRO-2；RL FSDP1 DP4、vLLM TP4、32×8、micro1 | 包含本机完成 30-step 实验的完整代码；新安装仍须重新验收 |
-| `release/a800` / `v2026.12.14-a800` | 4B；SFT ZeRO-3；RL FSDP1 DP4、vLLM TP4、32×8、micro4 | 保留 A800 专用 verl 补丁；本次整理后的分支由目标机检查、验收 |
+| `release/3090` / `v2026.12.14-3090.1` | 2B；SFT ZeRO-2；RL FSDP1 DP4、vLLM TP4、32×8、micro1 | 包含 3090 原机完成 30-step 实验的代码；新安装仍须重新验收 |
+| `release/a800` / `v2026.12.14-a800.1` | 4B，双卡 SFT ZeRO-3，有效 batch 6，四卡 RL FSDP1 DP4、vLLM TP4、32×8、micro4 | A800 安装流程、测试范围见[验收记录](docs/deployment/validation.md) |
 
 两个分支共享 harness、数据及主要训练代码，区别集中在默认硬件 profile、部署说明和选择的 verl 补丁。请分别 clone，避免共用不同补丁的 `code/verl`。详细配置见 [3090](docs/deployment/3090.md) / [A800](docs/deployment/a800.md)。
+
+**A800 同事请从[复现手册](docs/deployment/a800.md)开始。** 直接从原始 4B SFT554 权重出发可复现 RL 输入。复训 SFT 时请使用独立的 `sft-a800` 环境。
 
 ## 从零安装
 
@@ -43,6 +45,8 @@ dualsys-vla/
 
 ## 下载哪些权重与数据
 
+**先确认访问权限。** 下表中 Janechen525 的三个 Hugging Face 仓库均为私有。请先取得读取权限，再执行 [固定版本下载命令](docs/deployment/README.md#2-下载模型资产与数据)。复现 A800 的 RL 可直接用 4B SFT554、SFT554 数据和 RL840，跳过教师采集、SFT 和难度过滤。
+
 | 内容 | 来源 / 用途 |
 | --- | --- |
 | Qwen3.5-0.8B / 2B / 4B | `Qwen/Qwen3.5-{0.8B,2B,4B}`；选所需的 SFT base |
@@ -53,18 +57,20 @@ dualsys-vla/
 | SFT554 | [554 条 / 4,989 监督 turn](https://huggingface.co/datasets/Janechen525/dualsys-vla-sft554)；含图像、校验与本机路径物化脚本 |
 | RL840 | [840 cells / 35 tasks](https://huggingface.co/datasets/Janechen525/dualsys-vla-rl840)；冻结 RL 清单、状态包及评测清单 |
 
-本机 3090 实验使用 **SFT756 的 2B epoch4 / checkpoint-3568**。这份 756 数据及该 2B checkpoint 尚未作为本次 GitHub 交付上传 HF；从公开 SFT554 训练新的 2B 可走完整流程，但不是原实验的精确复现。旧 `Janechen525/dualsys-vla` 的 v5/H3 权重也不是当前 H1 起点。
+3090 原实验使用 **SFT756 的 2B epoch4 / checkpoint-3568**。这份 756 数据及该 2B checkpoint 尚未作为本次 GitHub 交付上传 HF；从 SFT554 训练新的 2B 可走完整流程，但不是原实验的精确复现。旧 `Janechen525/dualsys-vla` 的 v5/H3 权重也不是当前 H1 起点。
 
 ## 数据合成 → SFT → 难度筛选 → RL
 
-1. **合成**：`simplevla.sft.collect_pro`，Qwen27 + H1，16 个 3090 环境槽位。PRO 160 task，每任务目标 10 个独立成功 seed，共 1,600 条成功候选。先验收、试采，再使用同一目录断点继续；见 [合成步骤](docs/deployment/README.md#4-数据合成)。
+1. **合成**：`simplevla.sft.collect_pro`，Qwen27 + H1，3090 用 16 个环境槽位，A800 配置为 32 个。PRO 160 task，每任务目标 10 个独立成功 seed，共 1,600 条成功候选。先验收、试采，再使用同一目录断点继续；见 [合成步骤](docs/deployment/README.md#4-数据合成)。
 2. **筛选与 SFT**：严格 `success_at_stop`，保留真实工具回执/图像；`prepare_accepted` 统一去重、隔离评测状态，再逐 turn 检查模板与长度。`night_pipeline` 全参训练并逐 epoch 自动评测 LIBERO160，保存所有 epoch 推理权重和最新恢复状态。
 3. **难度筛选**：`simplevla.rl.prepare` / `collect`，130 task × 50 init × 4 次，保留严格成功 1–3/4 的 mixed cells，再排除评测起点。旧采样只用于选题；RL 重新采 on-policy 轨迹。新筛选结果需要冻结新契约，不能覆盖 RL840 冒用旧验收。
-4. **RL**：当前入口为 `simplevla.rl_verl`。每 outer step 32 cells × 8 episodes，32 环境滑动队列；FP32 主权重/梯度、BF16 计算，FA2 + FLA + causal-conv1d。只优化 planner，工具模型冻结。3090 每步异步保存未压缩恢复点，每 5 步保存 HF 权重并评测 LIBERO160。
+4. **RL**：当前入口为 `simplevla.rl_verl`。每 outer step 32 cells × 8 episodes，32 环境滑动队列；FP32 主权重/梯度、BF16 计算，FA2 + FLA + causal-conv1d。只优化 planner，工具模型冻结。3090 每步异步保存恢复点，每 5 步导出权重并评测 LIBERO160。A800 每步异步保存，保留最新完整恢复点。每 5 步评测 LIBERO160，最后一步同时评测 LIBERO160 和 PRO800，保留 BF16 推理权重。
 
 训练/采集/评测采用 20 turn、短任务 400 控制步、Long 600 步、600 秒 episode 限额。H1 的 VLA 参数是 `duration_s`。环境曾经成功不等于正确 stop；基础设施错误单列，不作为任务失败凑数据。
 
 ## 结果与交接验收
+
+A800 原实验从 SFT554 的 76/160、105/800 到 RL step 30 的 85/160、133/800，分别为 LIBERO 和 PRO 的严格 stop 成功数。见 [A800 实验记录与验收命令](docs/deployment/a800.md)。
 
 3090 已完成的 30-step 运行：LIBERO160 从起点 **59/160（36.875%）** 到 step30 **88/160（55%）**。这些是原机实际结果，详情见 [3090 记录](docs/deployment/3090.md)，不是对新数据、新环境的效果保证。
 

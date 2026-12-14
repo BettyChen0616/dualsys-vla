@@ -16,7 +16,8 @@ def reference_directory(config):
 
 
 def group_identity(config,step,index,cell_key):
-    name=config.simplevla.get('comparison_reference_run') or config.simplevla.run_id
+    name=(config.simplevla.get('comparison_reference_run')
+          or config.simplevla.get('group_identity_namespace') or config.simplevla.run_id)
     return hashlib.sha256(f'{name}:{step}:{index}:{cell_key}'.encode()).hexdigest()[:24]
 
 

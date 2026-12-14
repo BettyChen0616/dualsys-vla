@@ -39,7 +39,7 @@ def main():
     config.update(checkpoint=str(a.checkpoint.resolve()), policy_version=a.policy_version or a.checkpoint.resolve().name,
         vllm_python=os.environ['VLLM_PY'], sam_checkpoint=os.environ['SAM_CHECKPOINT'],
         openpi_root=os.environ['OPENPI_ROOT'], pi_checkpoint=os.environ['PI_CHECKPOINT'],
-        train_python=str(store / 'envs/sft/bin/python'),
+        train_python=os.environ.get('TRAIN_PY', str(store / 'envs/sft/bin/python')),
         validation_hashes=[c.init_sha256 for c in read_cells(a.validation)])
     config['source_sha256'] = hashlib.sha256(b''.join(p.read_bytes() for p in sorted(snapshot.rglob('*.py')))).hexdigest()
     write_json(out / 'settings.json', config)

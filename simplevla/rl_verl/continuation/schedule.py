@@ -1,4 +1,5 @@
 """Prove that restoring step 6 continues the same frozen sampler through epoch 2."""
+import hashlib
 import json
 from pathlib import Path
 import torch
@@ -22,7 +23,17 @@ def groups(c, step, extras):
                  group_uid=group_identity(c, step, i, e['cell_key'])) for i,e in enumerate(extras)]
 
 
-def build_schedule(c):
+HISTORICAL_SCHEDULE_SHA256 = '7dfd8c7fe7a737eb8e5ab352138bf633353c95e60aa1a6f8a8494061a5d9e64f'
+
+
+def check_historical_schedule(expected):
+    actual = hashlib.sha256(json.dumps(expected, sort_keys=True).encode()).hexdigest()
+    if actual != HISTORICAL_SCHEDULE_SHA256:
+        raise RuntimeError('The 30-step RL840 task order or group seeds differ from the A800 experiment')
+    return actual
+
+
+def build_schedule(c, *, preview=False):
     with preserved_driver_rng():
         uninterrupted = loader(c)
         expected = {}
@@ -34,6 +45,10 @@ def build_schedule(c):
                 if step == 6: sixth = state_digest(uninterrupted.state_dict())
                 if step == 30: break
             if step == 30: break
+        if c.simplevla.get('group_identity_namespace'):
+            check_historical_schedule(expected)
+        if preview:
+            return expected
         saved = torch.load(Path(c.simplevla.resume_from_checkpoint) / 'data.pt', weights_only=False)
         if state_digest(saved) != sixth: raise RuntimeError('Step 6 sampler does not match uninterrupted training')
         resumed = loader(c); resumed.load_state_dict(saved)

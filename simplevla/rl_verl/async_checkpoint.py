@@ -1,5 +1,6 @@
 """Immutable native torch snapshots; disk workers never access live CUDA state."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import io
 import json
 import os
@@ -22,6 +23,25 @@ class NativeSnapshotWriter:
             self.future.result()
         if self.buffers:
             raise RuntimeError('Previous checkpoint snapshot was not submitted')
+
+    @contextmanager
+    def capture(self, manager, folder, rank, step):
+        """Start disk I/O once all native shards are immutable, ahead of BF16 export."""
+        self.begin()
+        result = {}
+        def sink(value, path):
+            if result:
+                raise RuntimeError('Unexpected extra native checkpoint shard')
+            self.stage(value, path)
+            if len(self.buffers) == 3:
+                result.update(self.submit(folder, rank, step))
+        manager._simplevla_snapshot_sink = sink
+        try:
+            yield result
+            if not result:
+                raise RuntimeError('Incomplete native snapshot. Verify the verl checkpoint patch')
+        finally:
+            del manager._simplevla_snapshot_sink
 
     def stage(self, value, path):
         # Serialization fixes both tensor storage and mutable Python metadata now.

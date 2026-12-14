@@ -144,12 +144,11 @@ def main():
     if not a.reuse_saved:
         if a.async_checkpoint:
             from simplevla.rl_verl.async_checkpoint import NativeSnapshotWriter
-            writer=NativeSnapshotWriter();writer.begin()
-            engine.checkpoint_manager._simplevla_snapshot_sink=writer.stage
-        try:engine.save_checkpoint(str(ckpt),None,global_step=1,max_ckpt_to_keep=None)
-        finally:
-            if writer is not None:del engine.checkpoint_manager._simplevla_snapshot_sink
-        if writer is not None:writer.submit(ckpt,rank,1)
+            writer=NativeSnapshotWriter()
+            with writer.capture(engine.checkpoint_manager,ckpt,rank,1):
+                engine.save_checkpoint(str(ckpt),None,global_step=1,max_ckpt_to_keep=None)
+        else:
+            engine.save_checkpoint(str(ckpt),None,global_step=1,max_ckpt_to_keep=None)
     print(f'RANK {rank} CHECKPOINT SAVED',flush=True)
     engine.to('cpu',True,True,True);engine.to('cuda',True,True,True)
     with torch.no_grad():

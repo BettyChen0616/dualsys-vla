@@ -23,7 +23,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor, Trainer, TrainerCallback, TrainingArguments
-    from simplevla.rl_verl.runtime import kernel_dispatch
+    historical = run.get('recipe') == 'a800-sft554'
+    if historical:
+        # The original SFT554 used the transformers defaults, without the RL kernels.
+        from importlib.util import find_spec
+        if any(find_spec(pkg) is not None for pkg in ('fla', 'causal_conv1d', 'flash_attn')):
+            raise RuntimeError('Use the separate sft-a800 environment for SFT554')
+    else:
+        from simplevla.rl_verl.runtime import kernel_dispatch
     torch.set_num_threads(4)
     rank = int(os.environ.get('RANK', '0'))
     interrupted = False
@@ -50,28 +57,30 @@ def main():
         per_device_train_batch_size=1, gradient_accumulation_steps=opt['accumulation'],
         learning_rate=opt['learning_rate'], warmup_steps=opt['warmup_ratio'],
         lr_scheduler_type='cosine', weight_decay=0.01, max_grad_norm=1.0,
-        optim='adamw_torch_fused', bf16=True, tf32=True,
+        optim=opt.get('name', 'adamw_torch_fused'), bf16=True, tf32=None if historical else True,
         gradient_checkpointing=True, gradient_checkpointing_kwargs={'use_reentrant': False},
         deepspeed=run.get('deepspeed_config'),
         save_strategy='steps' if a.smoke_steps else 'epoch',
         save_steps=a.smoke_steps or 500, save_only_model=False,
         remove_unused_columns=False, report_to=[], logging_steps=1 if a.smoke_steps else 5,
         seed=run['seed'], data_seed=run['seed'],
-        dataloader_num_workers=0, dataloader_pin_memory=False,
+        dataloader_num_workers=0, dataloader_pin_memory=historical,
         ddp_find_unused_parameters=False,
     )
     processor = AutoProcessor.from_pretrained(run['base_model'], local_files_only=True)
     model = AutoModelForImageTextToText.from_pretrained(
         run['base_model'], dtype=torch.bfloat16 if run.get('deepspeed_config') else torch.float32,
-        local_files_only=True, attn_implementation='flash_attention_2')
+        local_files_only=True, **({} if historical else {'attn_implementation':'flash_attention_2'}))
     model.config.use_cache = False
-    model.config.text_config.use_cache = False
+    if not historical:
+        model.config.text_config.use_cache = False
     if not all(p.requires_grad for p in model.parameters()):
         raise ValueError('full-parameter training required')
     if rank == 0:
         write_json(out / 'training_runtime.json', {
-            'model':run['base_model'], 'parameters':sum(p.numel() for p in model.parameters()),
-            'routes':kernel_dispatch(), 'torch':torch.__version__,
+            'model':run['base_model'], 'parameters':sum(getattr(p, 'ds_numel', p.numel()) for p in model.parameters()),
+            'routes':({'attention': model.config.text_config._attn_implementation, 'gdn':'torch'}
+                      if historical else kernel_dispatch()), 'torch':torch.__version__,
             'precision':'BF16 ZeRO mixed precision' if run.get('deepspeed_config')
                         else 'FP32 parameters/Adam states with BF16 autocast',
             'smoke_steps':a.smoke_steps,

@@ -53,7 +53,7 @@ def archive_export(folder):
     return final
 
 
-def rotate_recovery(root, current):
+def rotate_recovery(root, current, *, retain_exports=True):
     root, current = Path(root), Path(current)
     if current.parent != root or current.is_symlink():
         raise RuntimeError('Recovery rotation escaped the current run')
@@ -69,6 +69,10 @@ def rotate_recovery(root, current):
             raise RuntimeError('Refusing to delete a newer recovery point')
         # Native saves always write config/tokenizer under huggingface/, even
         # on steps that do not export weights. Retain only actual HF exports.
-        if any((old / 'actor/huggingface').glob('*.safetensors')): archive_export(old)
+        if retain_exports and any((old / 'actor/huggingface').glob('*.safetensors')):
+            archive_export(old)
         shutil.rmtree(old)
+    pointer = root / 'inference_model.json'
+    if not retain_exports and pointer.exists() and json.loads(pointer.read_text())['step'] < commit['outer_step']:
+        pointer.unlink()
     fsync_dir(root)

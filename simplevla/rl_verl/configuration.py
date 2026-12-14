@@ -92,6 +92,19 @@ def build(run_id,micro=None,total_steps=30,pi_gpu=0,sam_gpu=1,render_gpus=(2,3),
         c.trainer.default_local_dir = str(Path(PATHS['checkpoints'])/'rl-verl'/run_id)
         c.simplevla.storage_scope = [str(STORAGE/'runs'/run_id), c.trainer.default_local_dir]
         c.simplevla.evaluation_manifests = PATHS['evaluation_manifests']
+        # A800 keeps the latest native checkpoint only. No 3090 memory overrides.
+        c.simplevla.group_identity_namespace = 'p13-h1-four-a800'
+        c.simplevla.project_budget_bytes = 300_000_000_000
+        c.simplevla.min_free_gib = 10
+        c.simplevla.checkpoint_estimated_bytes = 56 * 2**30
+        c.simplevla.checkpoint_policy = 'async_raw_each_step_latest_only'
+        c.simplevla.inference_save_freq = 5
+        c.simplevla.evaluation_steps = sorted(set(range(5, total_steps+1, 5)) | {total_steps})
+        c.simplevla.evaluation_datasets = ['libero160']
+        c.simplevla.final_evaluation_datasets = ['libero160','pro800']
+        c.simplevla.evaluation_expected = 160
+        c.simplevla.final_evaluation_expected = 960
+        c.simplevla.evaluation_ports = [19500,19514,19521]
         c.data.simplevla_evaluation_manifests = PATHS['evaluation_manifests']
     if HOST:
         # Short infra probes stay local; enable cloud metrics for the formal 30-step run.
@@ -144,6 +157,14 @@ def validate(c):
        s.pi_gpu in s.gpus,s.sam_gpu in s.gpus,all(x in s.gpus for x in s.render_gpus),
        26*c.trainer.total_epochs>=c.trainer.total_training_steps]
     if not all(checks):raise ValueError('Override violates the four-GPU correctness contract')
+    if PATHS:
+        total = c.trainer.total_training_steps
+        if (c.trainer.save_freq != 1 or s.inference_save_freq != 5 or
+                list(s.evaluation_steps) != sorted(set(range(5, total+1, 5)) | {total}) or
+                list(s.evaluation_datasets) != ['libero160'] or
+                list(s.final_evaluation_datasets) != ['libero160','pro800'] or
+                s.checkpoint_policy != 'async_raw_each_step_latest_only'):
+            raise ValueError('A800 requires latest recovery and the five-step/final evaluation schedule')
     if HOST:
         if list(s.gpus)!=[0,1,2,3] or s.pi_gpu!=0 or s.sam_gpu!=1 or list(s.render_gpus)!=[2,3]:
             raise ValueError('3090 deployment requires PI0/SAM1/EGL2,3 and DP4/TP4')

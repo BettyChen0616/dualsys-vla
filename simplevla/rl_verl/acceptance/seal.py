@@ -33,7 +33,7 @@ def main():
     for rank in range(4):
         r=read(f'matched_fsdp/fsdp-rank{rank}.json')
         assert r['finite_fp32_updates']
-        if HOST and c.simplevla.checkpoint_policy.startswith('async_raw'):
+        if c.simplevla.get('checkpoint_policy', '').startswith('async_raw'):
             assert r.get('async_native_checkpoint') and r.get('phase_and_checkpoint_exact')
     for rank in range(4):
         for micro in ((a.micro,) if HOST else (1,4)):

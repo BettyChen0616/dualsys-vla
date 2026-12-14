@@ -1,6 +1,6 @@
 # SimpleVLA 评测
 
-评测分为官方 **π0.5 单策略**和 **Qwen3.8-27B + SimpleVLA harness**。两种策略复用 `harness/` 的仿真初始化、相机和控制步数预算。每个 cell 用独立进程运行，可跨 LIBERO 和 LIBERO-PRO 调度。目录组织参考 [SimpleVLN eval](../../code/SimpleVLN/eval/README.md)，任务清单、独立回合、基础设施重试和汇总参考 [CaPtain 的评测契约](https://github.com/waltstephen/CaPtain-Harness/blob/main/eval/run_jobs.py)。
+评测分为官方 **π0.5 单策略**和 **Qwen3.8-27B + SimpleVLA harness**。两种策略复用 `harness/` 的仿真初始化、相机和控制步数预算。每个 cell 用独立进程运行，可跨 LIBERO 和 LIBERO-PRO 调度。目录组织参考 SimpleVLN 的评测目录，任务清单、独立回合、基础设施重试和汇总参考 [CaPtain 的评测契约](https://github.com/waltstephen/CaPtain-Harness/blob/main/eval/run_jobs.py)。
 
 ## 服务
 
@@ -101,14 +101,14 @@ Harness 采集使用 `--external-limits`：控制步或常规 turn 耗尽且墙�
 | 12 | — | 10.22 |
 | 16 | 42.92 | 13.02 |
 
-16 并发时，27B 每卡采样峰值为 20,257 MiB，GPU 4（SAM3 + EGL）为 10,358 MiB，GPU 5（π0.5 + EGL）为 12,802 MiB。 [π0.5 压测产物](../logs/eval-benchmark.yALn2o/pi05/sweep.json) · [27B harness 压测产物](../logs/eval-benchmark.yALn2o/harness/sweep.json)
+16 并发时，27B 每卡采样峰值为 20,257 MiB，GPU 4（SAM3 + EGL）为 10,358 MiB，GPU 5（π0.5 + EGL）为 12,802 MiB。
 
-容量探测扩为 24 个 cell，在相同步数和轮数预算下 **24/24 有效、0 基础设施失败**，吞吐为 **13.46 cell/分钟**。三组显存采样峰值分别是 27B 每卡 20,295 MiB、GPU 4 为 12,503 MiB、GPU 5 为 14,947 MiB。24 并发证明了短回合容量，吞吐来自扩充后的清单。正式评测建议以 **16 并发**起跑，使用完整预算和相同清单比较 16/24 并发的吞吐、长尾与超时，再决定是否升到 24。 [24 并发产物](../logs/eval-benchmark.yALn2o/harness-stress-p24/summary.json)
+容量探测扩为 24 个 cell，在相同步数和轮数预算下 **24/24 有效、0 基础设施失败**，吞吐为 **13.46 cell/分钟**。三组显存采样峰值分别是 27B 每卡 20,295 MiB、GPU 4 为 12,503 MiB、GPU 5 为 14,947 MiB。24 并发证明了短回合容量，吞吐来自扩充后的清单。正式评测建议以 **16 并发**起跑，使用完整预算和相同清单比较 16/24 并发的吞吐、长尾与超时，再决定是否升到 24。
 
 ## CaPtain LIBERO-Pro 800 与 SFT 完成后接续
 
 `captain_pro.py` 导入 CaPtain-Harness 固定版本 `de38d6d` 的
-`libero_pro_postask_800.tsv`，使用 CaPtain-artifacts 版本 `1d79c2d` 的冻结 `.npy`。
+`libero_pro_postask_800.tsv`，使用 CaPtain-artifacts 版本 `1d79c2d` 的冻结 `.npy`。也支持 RL840 的 `evaluation/libero_pro800.tsv`，参见[四卡 H1 评测示例](../../docs/deployment/README.md#8-独立评测与交接产物)。
 这与默认从本地 `pruned_init` 生成的 770-cell 清单不同：4 套件 × Pos/Task × 10 任务 × 10 起点，共 800 条。
 名义 seed 1–10 中的 5 个无效起点按照官方预设规则替换为 17–19；清单保留实际 seed，
 `contract.json` 同时记录原 seed、文件哈希、数组哈希、原始索引和官方任务指令。
@@ -136,6 +136,6 @@ Harness 采集使用 `--external-limits`：控制步或常规 turn 耗尽且墙�
 `unified_v3` 统一 v3、20 turn、400/600 步、600 秒。前者不能解释为固定 harness 的权重消融。
 两者均保留 SimpleVLA 的工具和推理配置，属于相同测试起点与计分口径的比较，并非复现 CaPtain agent。
 
-11 月 30 日 v1/v2/v3/v5 接续计划及状态见 [评测目录](../logs/libero_pro_best_800_1130/)。
+历史评测日志和视频留在原实验目录。发布分支的评测操作见[部署说明](../../docs/deployment/README.md#8-独立评测与交接产物)。
 每个模型保留 MP4、图像、轨迹 JSONL、逐 episode 指标及 `summary.json`；
 根目录 `comparison.json` 同时汇总 800 条（8-cell）和去掉 LIBERO-10 的 600 条（6-cell）。

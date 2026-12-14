@@ -12,8 +12,8 @@ from omegaconf import OmegaConf
 
 def source_fingerprint():
     paths=sorted(p for p in (PROJECT/'simplevla/rl_verl').rglob('*') if (p.suffix in ('.py','.sh','.json','.lock') or p.name=='environment.freeze.txt'))+sorted((PROJECT/'simplevla/harness_v4').glob('*.py'))
-    from .deployment import HOST
-    if HOST:
+    from .deployment import HOST, PATHS
+    if HOST or PATHS:
         paths += [PROJECT/'simplevla/rl/services.py']
         paths += sorted((PROJECT/'simplevla/eval').glob('*.py'))
     changed=subprocess.check_output(['git','-C',str(VERL),'diff','--binary'])
@@ -28,7 +28,7 @@ def numerical_contract(c):
                 rollout=OmegaConf.to_container(c.actor_rollout_ref.rollout,resolve=True),
                 algorithm=OmegaConf.to_container(c.algorithm,resolve=True),
                 dp=c.trainer.n_gpus_per_node,envs=c.simplevla.envs,
-                comparison_reference_run=c.simplevla.get('comparison_reference_run'),
+                comparison_reference_run=c.simplevla.get('comparison_reference_run') or c.simplevla.get('group_identity_namespace'),
                 pi_gpu=c.simplevla.pi_gpu,sam_gpu=c.simplevla.sam_gpu,render_gpus=list(c.simplevla.render_gpus),
                 egl_library_path=c.simplevla.egl_library_path)
 
@@ -95,4 +95,12 @@ def preflight(c,out):
             raise RuntimeError('Acceptance evidence changed')
     from .comparison import verify_baseline
     verify_baseline(c,out)
-    write_json(out/'storage_preflight.json',space(c,2*int(c.simplevla.checkpoint_estimated_bytes)+int(c.simplevla.inference_estimated_bytes)))
+    copies = 2
+    if c.simplevla.get('checkpoint_policy') == 'async_raw_each_step_latest_only':
+        pointer = Path(c.trainer.default_local_dir) / 'latest_checkpointed_iteration.txt'
+        if pointer.exists():
+            copies = 0 if int(pointer.read_text()) == c.trainer.total_training_steps else 1
+    required = copies * int(c.simplevla.checkpoint_estimated_bytes)
+    if copies:
+        required += int(c.simplevla.inference_estimated_bytes)
+    write_json(out/'storage_preflight.json', space(c,required))

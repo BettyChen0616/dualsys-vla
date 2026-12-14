@@ -1,4 +1,4 @@
-"""3090 training: recover every outer step, retain/evaluate every five steps."""
+"""Async recovery every step. Keep HF archives on 3090 and only the latest step on A800."""
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -9,7 +9,7 @@ import torch
 from .trainer_adapter import H1Trainer
 from .continuation.trainer import ContinuationTrainer
 from .continuation.state import driver_rng, preserved_driver_rng
-from .continuation.checkpoint import publish
+from .continuation.checkpoint import publish, validate_checkpoint, validate_export
 from .contracts import write_json
 from .periodic import archive_export, export_due, rotate_recovery
 from .preflight import source_fingerprint, space
@@ -18,6 +18,10 @@ from .async_checkpoint import wait_for_snapshots
 
 class HostTrainer(H1Trainer):
     _evaluate_boundary = ContinuationTrainer._evaluate_boundary
+
+    @property
+    def latest_only(self):
+        return self.config.simplevla.checkpoint_policy == 'async_raw_each_step_latest_only'
 
     def fit(self):
         pointer = Path(self.config.trainer.default_local_dir) / 'latest_checkpointed_iteration.txt'
@@ -48,18 +52,35 @@ class HostTrainer(H1Trainer):
     def _finish_boundary(self, folder):
         step = self.global_steps
         if not export_due(step, self.total_training_steps): return
-        archive = archive_export(folder)
+        if self.latest_only:
+            # A crash between the durable native pointer and the HF pointer
+            # must not strand a complete boundary checkpoint.
+            validate_export(folder)
+            pointer = folder.parent / 'inference_model.json'
+            write_json(pointer, dict(step=step, path=str(folder/'actor/huggingface'),
+                                     dtype='bfloat16', format='safetensors'))
+            archive = folder
+        else:
+            archive = archive_export(folder)
         if step not in self.config.simplevla.evaluation_steps: return
         status = Path(self.config.simplevla.run_dir) / f'evaluations/step-{step:06d}/status.json'
         report = json.loads(status.read_text()) if status.exists() else {}
-        if report.get('stage') == 'completed' and report.get('valid') == 160: return
+        s = self.config.simplevla
+        expected = s.get('final_evaluation_expected', s.evaluation_expected) if step == self.total_training_steps else s.evaluation_expected
+        if report.get('stage') == 'completed' and report.get('valid') == expected: return
         self._evaluate_boundary(archive)
 
     def _load_checkpoint(self):
+        root = Path(self.config.trainer.default_local_dir)
+        latest = root / 'latest_checkpointed_iteration.txt'
+        if self.latest_only and latest.is_file():
+            step = int(latest.read_text())
+            commit = validate_checkpoint(root / f'global_step_{step}', hashes=True)
+            if commit['outer_step'] != step:
+                raise RuntimeError('Latest checkpoint step mismatch')
         super()._load_checkpoint()
         # Interrupted background writes are never published or overwritten.
         # main.py holds the run lock before this point.
-        root = Path(self.config.trainer.default_local_dir)
         for pending in root.glob('.pending_step_*'):
             if pending.is_symlink() or not pending.is_dir():
                 raise RuntimeError(f'Unexpected pending checkpoint: {pending}')
@@ -96,7 +117,9 @@ class HostTrainer(H1Trainer):
         pending.mkdir()
         started = time.monotonic()
         with preserved_driver_rng():
-            if export:
+            if export and self.latest_only:
+                self.actor_rollout_wg.stage_native_checkpoint(str(pending / 'actor'), step, with_export=True)
+            elif export:
                 self.actor_rollout_wg.save_final_checkpoint(str(pending / 'actor'), step)
             else:
                 self.actor_rollout_wg.stage_native_checkpoint(str(pending / 'actor'), step)
@@ -105,18 +128,19 @@ class HostTrainer(H1Trainer):
             write_json(pending / 'metrics.json', self.staged_metrics)
             metadata = dict(outer_step=step, optimizer_steps=self.optimizer_steps,
                 world_size=4, source_fingerprint=source, config_fingerprint=self.config_fingerprint(),
-                state_contents=['fp32_model','optimizer','scheduler','worker_rng','driver_rng','sampler','step'])
+                state_contents=['fp32_model','optimizer','scheduler','worker_rng','driver_rng','sampler','step']
+                               + (['bf16_hf'] if export else []))
         staged_seconds = time.monotonic() - started
         record = Path(c.simplevla.run_dir) / f'checkpoints/step-{step:06d}.json'
         def commit():
-            if not export:
+            if not export or self.latest_only:
                 wait_for_snapshots(pending / 'actor', step)
             publish(pending, final, metadata, require_export=export)
-            if export: archive_export(final)
-            rotate_recovery(root, final)
-            if export: archive_export(final)
+            if export and not self.latest_only: archive_export(final)
+            rotate_recovery(root, final, retain_exports=not self.latest_only)
+            if export and not self.latest_only: archive_export(final)
             write_json(record, dict(committed=True, checkpoint=str(final), inference_export=export,
-                asynchronous=not export, staging_seconds=staged_seconds,
+                asynchronous=not export or self.latest_only, staging_seconds=staged_seconds,
                 save_seconds=time.monotonic()-started, optimizer_steps=metadata['optimizer_steps']))
         if export:
             commit()

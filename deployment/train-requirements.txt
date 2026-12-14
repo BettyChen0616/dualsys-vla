@@ -15,12 +15,6 @@ datasets==5.2.0
 peft==0.22.0
 qwen-vl-utils==0.0.14
 pytest==9.2.0
-ninja==1.13.2
-setuptools==79.0.1
-wheel==0.47.0
 pandas==3.0.6
-pillow==12.3.0
-pydantic==2.13.5
-deepspeed==0.20.1
 httpx[socks]
 imageio-ffmpeg
