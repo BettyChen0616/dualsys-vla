@@ -7,6 +7,7 @@ from simplevla.rl_verl.configuration import build
 from simplevla.rl_verl.contracts import digest,write_json
 from simplevla.rl_verl.preflight import source_fingerprint,numerical_contract,inventory
 from simplevla.rl_verl.deployment import HOST
+from .scope import gradient_micros
 
 
 def main():
@@ -14,6 +15,7 @@ def main():
     p.add_argument('--batch-size',type=int,default=8);p.add_argument('--rollout-n',type=int,default=4)
     p.add_argument('--total-steps',type=int,default=1);p.add_argument('overrides',nargs='*');a=p.parse_args()
     c=build(a.run_id,micro=a.micro,total_steps=a.total_steps,batch_size=a.batch_size,rollout_n=a.rollout_n,overrides=a.overrides)
+    tested_micros = gradient_micros(c)
     out=Path(c.simplevla.run_dir);root=out/'acceptance'
     evidence=[]
     def read(name):
@@ -36,15 +38,25 @@ def main():
         if c.simplevla.get('checkpoint_policy', '').startswith('async_raw'):
             assert r.get('async_native_checkpoint') and r.get('phase_and_checkpoint_exact')
     for rank in range(4):
-        for micro in ((a.micro,) if HOST else (1,4)):
+        for micro in tested_micros:
             r=read(f'hf_oracle_micro{micro}/full-gradient-oracle-rank{rank}.json');assert r['passed']
         r=read(f'recovery-rank{rank}.json');assert r['passed']
+    diagnostics = {}
+    for micro in (1, 4):
+        if micro in tested_micros:
+            continue
+        files = sorted(root.glob(f'hf_oracle_micro{micro}/full-gradient-oracle-rank*.json'))
+        if files:
+            diagnostics[str(micro)] = dict(
+                scope='not the configured training micro; not certified by these gates',
+                reports=[dict(path=str(p.relative_to(root)), passed=read(str(p.relative_to(root)))['passed']) for p in files])
     inv=inventory(c)
     write_json(root/'gates.json',dict(environment=inv['environment'],hardware=inv['hardware'],versions=inv['versions'],model_config_sha256=inv['model_config_sha256'],source_fingerprint=source_fingerprint(),numerical_contract=numerical_contract(c),
         evidence=evidence,G1='passed',G2='passed',G3='passed',G4='passed',
         G5='pending_first_complete_online_round',G6='component_restore_passed_online_resume_pending',
         micro4='passed' if not HOST or a.micro==4 else 'not_tested',
-        tested_micros=[a.micro] if HOST else [1,4],gradient_reference='independent HF at each tested micro shape',
+        tested_micros=list(tested_micros),gradient_reference='independent HF at each tested micro shape',
+        nonproduction_gradient_diagnostics=diagnostics,
         cross_micro_bf16_parity='diagnostic; not an invariant of BF16 batch shape',notes='Exact frozen runtime, selected micro and batch contract; evidence is mandatory.'))
     write_json(out/'kernel_manifest.json',inv)
     print(root/'gates.json')
