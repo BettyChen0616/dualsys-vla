@@ -38,5 +38,10 @@
     "path": "code/sam3",
     "url": "https://github.com/RLinf/sam3.git",
     "commit": "c1f6b1e83967c912f675d8975d437ccdc41e17d8"
+  },
+  {
+    "path": "code/rpent-lento",
+    "url": "https://github.com/RLinf/RPent.git",
+    "commit": "2ffeb847beb4f9f55ace11f27e6005efa4e33c8f"
   }
 ]

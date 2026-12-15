@@ -22,3 +22,6 @@
 [submodule "code/sam3"]
 	path = code/sam3
 	url = https://github.com/RLinf/sam3.git
+[submodule "code/rpent-lento"]
+	path = code/rpent-lento
+	url = https://github.com/RLinf/RPent.git
