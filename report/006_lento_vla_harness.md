@@ -1,6 +1,6 @@
 # 006 · Lento × π0.5 开发计划
 
-2026-12-15 · 待审阅 · 首版范围为 LIBERO / LIBERO-PRO
+2026-12-15 · 首轮开发测试 · 首版范围为 LIBERO / LIBERO-PRO
 
 **建议保留 Lento 的五个原语，只增加 `robo.vla`。** 高层模型继续写 Python cell。几何控制和 π0.5 共用一个环境、一份步数预算和同一套观测、地图、历史与终止逻辑。每个 cell 结束后由主模型看新画面，决定继续、纠偏或结束。首版关闭异步 Observer，省去单独的 `assess` 调用。
 
@@ -28,7 +28,24 @@
 
 **审阅重点**　建议先固定现用 OpenPI 后端、每次默认 40 步、沿用 Lento 自动终止。自动终止会改变 H1 必须显式 `stop` 的计分条件，单列环境曾成功与显式结束，避免把判分差异当作能力提升。
 
-依据为本地 `lento_pi05_harness_design_v1.html` 与 [Lento 1.0 论文](https://arxiv.org/abs/2612.18627)。当前仅建立分支、固定依赖和提交方案，以上验收尚未执行。
+依据为本地 `lento_pi05_harness_design_v1.html` 与 [Lento 1.0 论文](https://arxiv.org/abs/2612.18627)。
+
+## 12 月 15 日 GPU 6 开发记录
+
+已在独立的 `simplevla/lento` 中扩展 Toolkit、提示词和机器人注册。未修改 H1 或 RPent 子模块。具体运行方法见 `simplevla/lento/README.md`。
+
+- **回归**　27 项新增测试和 90 项上游测试通过。覆盖 H1 输入对拍、步数裁切、取消、超时、终止、截断及 JSON 工具参数。
+- **动作交接**　真实仿真依次运行 `vla(23) → move_delta → set_gripper → move_pose → vla(7)`，两次 VLA 分别预测 5 次和 2 次，每次运动后观测均已刷新。提前 `finish` 被环境拒绝。
+- **高层测试**　Qwen3.8-27B、冻结 π0.5、像素定位、不启用语义地图。每轮仅允许一次 JSON 工具调用，最多 12 轮、400 步。两组场景均为 task 0、seed 11，采用 XR3 reset。
+
+| 场景 | 五原语 | 六原语 | 固定原始指令直接调用 π0.5 |
+|---|---|---|---|
+| `libero_spatial` 黑碗摆盘 | 245 步后连续 5 次误报成功，12 轮未完成 | 两次都在第 2 轮成功，分别 66、73 步 | 69 步成功 |
+| `libero_object_swap` 罐头入篮 | 未测 | 12 轮、296 步未完成 | 400 步截断 |
+
+以上只验证调用和反馈，样本不足以判断性能变化。PRO 在固定原始指令时也失败，尚不能归因于高层指令改写。标准任务两组首帧的单通道像素差最大为 1。
+
+**未验收**　这台机器的 Linux 5.4 不支持 nono 要求的 Landlock。原生 Python cell 未能执行，JSON 诊断仅验证工具闭环。Molmo、地图服务和 16 对配对测试仍待验证。
 
 [base]: https://github.com/RLinf/RPent/tree/2ffeb847beb4f9f55ace11f27e6005efa4e33c8f
 [tools]: https://github.com/RLinf/RPent/blob/2ffeb847beb4f9f55ace11f27e6005efa4e33c8f/robots/libero/tools.py#L128-L332
