@@ -14,15 +14,26 @@ from simplevla.harness_v4.protocol import system_prompt, tool_schemas
 from simplevla.rl.planner import SamplingPlanner
 
 
+def control_step_limit(suite, config):
+    long_task = suite in {"libero_10", "libero_90"} or suite.startswith("libero_10_")
+    return config["long_max_steps"] if long_task else config["max_steps"]
+
+
 def run(job, config, out):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=False)
     frames = out / "frames"
     frames.mkdir()
     c = job["cell"]
+    bank = config.get("initial_state_bank")
+    if c["benchmark"] == "libero-pro":
+        if not bank:
+            raise ValueError("PRO screening requires a frozen initial-state bank")
+        from simplevla.sft.pro_episode import install_scene_guard
+        install_scene_guard(Path(bank))
     args = SimpleNamespace(benchmark=c["benchmark"], suite=c["suite"], task=c["task_id"],
         init_id=c["init_id"], seed=c["seed"], init_sha256=c["init_sha256"], assets_dir=None,
-        initial_state_bank=None, max_steps=config["long_max_steps"] if c["suite"] in {"libero_10", "libero_90"} else config["max_steps"],
+        initial_state_bank=bank, max_steps=control_step_limit(c["suite"], config),
         max_turns=config["max_turns"], episode_seconds=config["episode_seconds"], planner_timeout=120,
         sam_url=config["sam_url"], vla_backend="openpi", openpi_host="127.0.0.1",
         openpi_port=config["pi_port"], rpent_vla_url="", harness_version=4,

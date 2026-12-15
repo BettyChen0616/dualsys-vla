@@ -27,8 +27,16 @@ def make_jobs(cells, config):
     jobs = []
     # Sorting by init then task covers all tasks early, while keeping suite priority.
     suites = ('libero_spatial', 'libero_object', 'libero_goal', 'libero_10', 'libero_90')
+    def suite_order(name):
+        if name in suites:
+            return suites.index(name), 0
+        for index, base in enumerate(suites[:4]):
+            for variant_index, variant in enumerate(('swap', 'object', 'lan', 'task'), 1):
+                if name == f'{base}_{variant}':
+                    return index, variant_index
+        raise ValueError(f'unsupported screening suite: {name}')
     cells = sorted(cells, key=lambda c: (c.suite == 'libero_90', c.init_id,
-                                       suites.index(c.suite), c.task_id))
+                                       suite_order(c.suite), c.task_id))
     for group, cell in enumerate(cells):
         for sample in range(config['samples_per_group']):
             jobs.append(dict(group_id=cell.key, cell=asdict(cell), sample_index=sample,
@@ -68,7 +76,7 @@ def summarize(out, jobs, records, config, state):
         results = [e['result'] for e in episodes]
         stats = group_statistics(results, config['samples_per_group'])
         cell = group[0]['cell']
-        eligible = cell['init_id'] not in (40, 41, 42, 43) and cell['init_sha256'] not in validation_hashes
+        eligible = (cell['benchmark'] != 'libero' or cell['init_id'] not in (40, 41, 42, 43)) and cell['init_sha256'] not in validation_hashes
         row = dict(group_id=group_id, cell=cell, phase=group[0]['phase'], rl_eligible=eligible,
                    **stats, episodes=[dict(path=e['path'], sample_index=e['result']['sample_index'],
                                           sample_seed=e['result']['sample_seed'],

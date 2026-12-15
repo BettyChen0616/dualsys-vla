@@ -22,6 +22,8 @@ def serving(config, directory):
         "--max-num-seqs", str(config["parallel"]), "--max-model-len", "8192",
         "--gpu-memory-utilization", str(config.get("gpu_memory_utilization", .80)), "--start-timeout", "900",
         "--flashinfer-py311-overlay", "--logs", str(directory / "services")]
+    if config.get("vllm_args"):
+        command += ["--vllm-args", *config["vllm_args"]]
     write_json(directory / "command.json", command)
     logfile = directory / "serve.log"
     with logfile.open("x") as log:

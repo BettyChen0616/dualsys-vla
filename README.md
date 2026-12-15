@@ -63,7 +63,7 @@ dualsys-vla/
 
 1. **合成**：`simplevla.sft.collect_pro`，Qwen27 + H1，3090 用 16 个环境槽位，A800 配置为 32 个。PRO 160 task，每任务目标 10 个独立成功 seed，共 1,600 条成功候选。先验收、试采，再使用同一目录断点继续；见 [合成步骤](docs/deployment/README.md#4-数据合成)。
 2. **筛选与 SFT**：严格 `success_at_stop`，保留真实工具回执/图像；`prepare_accepted` 统一去重、隔离评测状态，再逐 turn 检查模板与长度。`night_pipeline` 全参训练并逐 epoch 自动评测 LIBERO160，保存所有 epoch 推理权重和最新恢复状态。
-3. **难度筛选**：`simplevla.rl.prepare` / `collect`，130 task × 50 init × 4 次，保留严格成功 1–3/4 的 mixed cells，再排除评测起点。旧采样只用于选题；RL 重新采 on-policy 轨迹。新筛选结果需要冻结新契约，不能覆盖 RL840 冒用旧验收。
+3. **难度筛选**：`simplevla.rl.prepare` / `collect`，130 task × 50 init × 4 次，保留严格成功 1–3/4 的 mixed cells，再排除评测起点。旧采样只用于选题；RL 重新采 on-policy 轨迹。新筛选结果需要冻结新契约，不能覆盖 RL840 冒用旧验收。 PRO 四扰动、seed 11–49 的 2B RL30 pass@4 入口见 [1215 难度过滤实验](docs/pro_pass4_1215.md)。
 4. **RL**：当前入口为 `simplevla.rl_verl`。每 outer step 32 cells × 8 episodes，32 环境滑动队列；FP32 主权重/梯度、BF16 计算，FA2 + FLA + causal-conv1d。只优化 planner，工具模型冻结。3090 每步异步保存恢复点，每 5 步导出权重并评测 LIBERO160。A800 每步异步保存，保留最新完整恢复点。每 5 步评测 LIBERO160，最后一步同时评测 LIBERO160 和 PRO800，保留 BF16 推理权重。
 
 训练/采集/评测采用 20 turn、短任务 400 控制步、Long 600 步、600 秒 episode 限额。H1 的 VLA 参数是 `duration_s`。环境曾经成功不等于正确 stop；基础设施错误单列，不作为任务失败凑数据。
