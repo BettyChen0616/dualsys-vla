@@ -195,8 +195,14 @@ class Runtime:
         before = self.steps
         manual = self.primitives._vla_desync
         self.primitives._vla_desync = False
-        result = self.primitives._rldx.run(self.task, max_chunks=chunks, n_action_steps=8,
-                                          base_clip=None, settle_patience=999, force_reset=manual)
+        try:
+            result = self.primitives._rldx.run(self.task, max_chunks=chunks, n_action_steps=8,
+                                              base_clip=None, settle_patience=999, force_reset=manual)
+        finally:
+            # Whole-body VLA can rotate the base/controller frame. Recalibrate the
+            # next analytic arm move without interrupting consecutive VLA history.
+            self.primitives._pos_jac = None
+            self.primitives._fwd_offset = None
         # Keep native success in audit, not as an oracle in the planner's receipt.
         data = {"status": "executed", "instruction": instruction, "effective_instruction": self.task,
                 "instruction_policy": "harness_vla_full_live_task", "duration_s": duration_s,

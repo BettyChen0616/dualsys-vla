@@ -91,11 +91,16 @@ def main(argv=None):
                 first = runtime.vla(runtime.task, .4)
                 second = runtime.vla(runtime.task, .4)
                 assert first["data"]["policy_calls"] > 0 and second["data"]["policy_calls"] > 0
+                assert runtime.primitives._pos_jac is None
+                target = runtime.env.eef_pos + np.array([0., 0., .04])
+                after_vla_move = runtime.move_to(*target.tolist(), gripper="keep")
+                assert after_vla_move["status"] == "completed", after_vla_move
                 assert np.isfinite(runtime.env.eef_pos).all()
                 assert first["data"]["effective_instruction"] == runtime.task
                 result = {"valid": True, "success": False, "reason": "tool_probe",
                           "steps": runtime.steps, "initial": initial, "final": runtime.observe(),
-                          "grounding": grounding, "release": release, "vla_first": first, "vla_continuation": second}
+                          "grounding": grounding, "release": release, "vla_first": first, "vla_continuation": second,
+                          "post_vla_move": after_vla_move}
             elif args.smoke:
                 runtime.observe()
                 result = {"valid": True, "success": False, "reason": "render_smoke",

@@ -86,7 +86,13 @@ class Collection:
         self.apply(row)
 
     def needed(self, cell):
-        return cell["key"] not in self.accepted and self.counts[cell["key"]] < (1 if self.pilot else self.config["max_attempts_per_seed"])
+        if cell["key"] in self.accepted or self.counts[cell["key"]] >= self.config["max_attempts_per_seed"]:
+            return False
+        if self.pilot:
+            completed = [r for r in self.done.values() if r["cell"] == cell["key"]]
+            if any(r.get("valid") and r.get("steps", 0) > 0 and not r.get("protocol_errors") for r in completed):
+                return False
+        return True
 
     def finish(self, row):
         folder = Path(row["folder"])
@@ -127,6 +133,8 @@ class Collection:
 
     def report(self, stage, active=0, queued=0):
         task_counts = Counter(key.rsplit("/seed-", 1)[0] for key in self.accepted)
+        for cell in self.all_cells:
+            task_counts.setdefault(cell["key"].rsplit("/seed-", 1)[0], 0)
         summary = {"time_beijing": stamp(), "pid": os.getpid(), "stage": stage, "gpus": [6, 7],
                    "parallel": self.parallel, "target": len(self.all_cells), "accepted": len(self.accepted),
                    "started_attempts": len(self.started), "completed_attempts": len(self.done),
@@ -135,7 +143,13 @@ class Collection:
                    "tasks_complete": sum(n == 10 for n in task_counts.values()),
                    "by_split": dict(Counter(key.split("/")[0] for key in self.accepted)),
                    "by_task": dict(task_counts)}
+        summary["remaining_successes"] = len(self.all_cells) - len(self.accepted)
+        summary["exhausted_cells"] = sum(c["key"] not in self.accepted and self.counts[c["key"]] >= self.config["max_attempts_per_seed"] for c in self.all_cells)
         write(self.run / "status.json", summary)
+        if stage in {"completed", "exhausted_with_shortfall"}:
+            write(self.run / "shortfall.json", {"time_beijing": stamp(), "missing": [
+                {**cell, "attempts": self.counts[cell["key"]], "attempts_remaining": max(0, self.config["max_attempts_per_seed"] - self.counts[cell["key"]])}
+                for cell in self.all_cells if cell["key"] not in self.accepted]})
         entries = [{**next(c for c in self.all_cells if c["key"] == key),
                     "episode_dir": row["folder"], "quality_policy": "optional_decision_v1", "teacher": self.config["planner_model"]}
                    for key, row in self.accepted.items()]

@@ -15,6 +15,8 @@
 
 GPU 6–7：Qwen27 TP2，SAM 在 GPU6，RLDX 在 GPU7；16 个环境槽位，渲染交替放在两卡。先完成真实工具验收及两条试采，再自动启动正式采集；试采使用 OpenDrawer/PrepareCoffee 的 seed11，计入同一重试账本。验收使用 seed0，不加入数据集。
 
+试采若发生基础设施失败，可在同一 seed 的四次总上限内补跑，失败记录不删除。两种试采任务都获得实际执行过动作、无协议错误的有效结果后才进入正式采集。
+
 RoboCasa 使用 100 turn、20,000 控制步硬上限；Atomic 墙钟 1,800 秒，Composite 3,600 秒。20,000 步是 100 turn × 最大 10 秒 × 20 Hz 的上界，并非复用 LIBERO 的 400/600 步预算。每次只能执行一个工具。仍需模型调用 stop，且 stop 时环境原生成功才算成功；环境中途成功会单列记录。
 
 ## 四工具及外部提示词
@@ -27,6 +29,8 @@ RoboCasa 使用 100 turn、20,000 控制步硬上限；Atomic 墙钟 1,800 秒�
 | stop | 结束当前 episode；使用原生成功判据评分，Planner 不读取私有成功状态或内部计数器 |
 
 RLDX 模型与推理路径来自 **Harness-VLA 的 `reproduce/robocasa`**，不是 Lento。原版 RLDX 要求完整、原样的 live task language。因此 H1 的 `instruction` 参数记录本轮意图，实际策略始终接收完整任务，回执同时记录 `instruction`、`effective_instruction` 与 `instruction_policy`，不会把局部指令伪称为实际模型输入。`duration_s` 范围 0.25–10 秒，向上取整到 8 步 chunk；内部 chunk cap 为 40，禁用静止自动判完成（settle patience 999），保留原版动作转换与历史逻辑。
+
+VLA 可能改变底盘/控制器朝向，因此每次 VLA 后清除旧的机械臂伺服校准；下一次 move_to 会重新校准。这不清除 VLA 自身历史，连续 VLA 仍保持时序连续。
 
 外部提示词在 episode 启动时拼接，运行中不热更新旧轨迹：
 

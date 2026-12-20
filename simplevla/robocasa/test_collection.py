@@ -99,6 +99,18 @@ def test_failed_approach_never_releases():
     r.primitives.set_gripper.assert_not_called()
 
 
+def test_whole_body_vla_invalidates_arm_calibration_not_policy_history():
+    r = Runtime.__new__(Runtime)
+    r.steps, r.task, r.hz = 0, "Open the drawer", 20.
+    r.env = SimpleNamespace(gripper_qpos=np.array([.04, -.04]))
+    r.primitives = SimpleNamespace(_vla_desync=False, _pos_jac=np.eye(3), _fwd_offset=0.3,
+                                    _rldx=SimpleNamespace(run=Mock(return_value={"chunks": 1})))
+    r.vla("current intent", .4)
+    assert r.primitives._pos_jac is None and r.primitives._fwd_offset is None
+    assert r.primitives._vla_desync is False
+    assert r.primitives._rldx.run.call_args.kwargs["force_reset"] is False
+
+
 def test_pilot_attempt_counts_towards_four_attempt_cap(tmp_path):
     host = {"run": str(tmp_path / "formal"), "assets": "unused", "hf_cache": "unused"}
     config = load(ROOT / "configs/robocasa/collection.json")
@@ -116,3 +128,19 @@ def test_pilot_attempt_counts_towards_four_attempt_cap(tmp_path):
     assert not collector.needed(cell)
     restored = Collection(host, config)
     assert restored.counts[cell["key"]] == 4
+
+
+def test_valid_unsuccessful_pilot_does_not_erase_infrastructure_attempt(tmp_path):
+    host = {"run": str(tmp_path / "formal"), "assets": "unused", "hf_cache": "unused"}
+    config = load(ROOT / "configs/robocasa/collection.json")
+    pilot = Collection(host, config, pilot=True)
+    cell = pilot.all_cells[0]
+    for attempt, valid in [(1, False), (2, True)]:
+        identity = f"{cell['key']}/attempt-{attempt}"
+        pilot.record({"event": "start", "identity": identity, "cell": cell["key"], "folder": "unused"})
+        pilot.record({"event": "done", "identity": identity, "cell": cell["key"], "accepted": False,
+                      "valid": valid, "steps": 20 if valid else 0, "protocol_errors": 0})
+    assert not pilot.needed(cell)
+    formal = Collection(host, config)
+    assert formal.needed(cell) and formal.counts[cell["key"]] == 2
+    assert cell["key"] not in formal.accepted

@@ -105,15 +105,19 @@ def main():
                 summary = load(run / "status.json")
                 if process.returncode or summary["stage"] not in {"completed", "exhausted_with_shortfall"}:
                     raise RuntimeError(f"Collection stopped: {summary}")
-                if pilot and (summary["completed_attempts"] != 2 or summary["invalid_attempts"]):
-                    raise RuntimeError("Pilot has infrastructure failures; formal collection was not started")
                 if pilot:
+                    verified_cells = set()
                     for row in map(json.loads, (run / "journal.jsonl").read_text().splitlines()):
                         if row["event"] != "start":
                             continue
-                        result = load(Path(row["folder"]) / "result.json")
-                        if result.get("protocol_errors") or result.get("steps", 0) == 0:
-                            raise RuntimeError("Pilot did not validate actionable native tool calls")
+                        path = Path(row["folder"]) / "result.json"
+                        if not path.exists():
+                            continue
+                        result = load(path)
+                        if result.get("valid") and not result.get("protocol_errors") and result.get("steps", 0) > 0:
+                            verified_cells.add(row["cell"])
+                    if len(verified_cells) != 2:
+                        raise RuntimeError("Pilot did not validate both tasks within their four-attempt limits")
             status("finished", collection=summary)
     except BaseException as exc:
         status("stopped" if isinstance(exc, InterruptedError) else "failed", error=f"{type(exc).__name__}: {exc}")
