@@ -1,0 +1,34 @@
+{
+  "rpent_robocasa": {
+    "url": "https://github.com/RLinf/RPent.git",
+    "revision": "ef70215467cf3acc7f71e9fc89914d8e707d338d"
+  },
+  "robocasa": {
+    "url": "https://github.com/RLinf/robocasa.git",
+    "revision": "2692d8fc5fd86708a1b2028dcbce892ec418a9e7"
+  },
+  "robosuite": {
+    "url": "https://github.com/RLinf/robosuite.git",
+    "revision": "97cfbde4b68d8ec43dad20cf4747297866a6ca2e"
+  },
+  "rldx": {
+    "url": "https://github.com/RLinf/RLDX-1.git",
+    "revision": "ebcfd13df5177e4b3e574bdf5a3b427c7c4a1e8a"
+  },
+  "rldx_checkpoint": {
+    "repo_id": "RLWRLD/RLDX-1-FT-RC365",
+    "revision": "587e9ecdcc5e7184fcc17f58713908edff5af041"
+  },
+  "rldx_support": {
+    "repo_id": "RLWRLD/RLDX-1-VLM",
+    "revision": "4b9f870d1287e0d38d7eb1445e6d8c60afe66dd7",
+    "weights": false
+  },
+  "harness_vla_memory": {
+    "repo_id": "RLinf/RPent-memory",
+    "repo_type": "dataset",
+    "revision": "d8c25a7f50eb77ecb2b5f2a5b595141c9245b439",
+    "source_branch": "reproduce/memory",
+    "scope": "robocasa global and task_only seed-0 strategies; no coordinate replay"
+  }
+}

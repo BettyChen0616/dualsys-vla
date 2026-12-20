@@ -1,0 +1,29 @@
+{
+  "dataset": "Janechen525/dualsys-vla-pro1600-handoff",
+  "revision": "65d77e304b1bdf5d2266d5122717f18d756eba37",
+  "files": {
+    "simplevla/harness/runtime.py": "660b7a52ad5de1a791d9de33d78052efd6039cb6b7cb1081190fb801a911b8dd",
+    "simplevla/harness/protocol.py": "7fe5a9a7152c1539d4e12b6058698a4fad4b5ea05fdf192c7055226789696118",
+    "simplevla/harness/feedback.py": "cb16d341e9cd05a374aa801034c18ae2caaeb81e1c569ee68ea6b4ba987ad018",
+    "simplevla/harness/__init__.py": "1dea1f3bc5cd4800f7d17eb37b91f448ca83773def1ed04987cc3a305750b948",
+    "simplevla/harness/test_rollout.py": "5831e32fb78c3e3438c6202ba2a6fdcbd35d64f8c5bba49b679e2db19dc184b8",
+    "simplevla/harness/rollout.py": "91bef3eb426b3f9ba92913901baf2fe143cbc184ae403fd8792bf31079fb83a0",
+    "simplevla/harness/sam_server.py": "f1a7d8bd2029d99065890224f5000423b24e41be9e895cfa8e92ac8faed622e1",
+    "simplevla/harness/video.py": "6c11a50881195b6dbb64ab1294e2b232e64ea5c52603c4534817008373e71077",
+    "simplevla/harness/planners.py": "db0102186958400ca6babec3d210679cdc26c4eddd713a312bcf877c85475bdb",
+    "simplevla/harness/test_v3.py": "eb657aa5e89b531358aef17d9d996b246fc139c106c5cfd8b9f60ad047e9eb89",
+    "simplevla/harness_v4/runtime.py": "542ecad01fa849f95f00568be68185216bb3fb890f05e291a0443ce886bb3f87",
+    "simplevla/harness_v4/protocol.py": "0e0cb4bab45e2c9b3e789bffd74d6ea31e1babc9adfd7caa256b22489f02ee88",
+    "simplevla/harness_v4/feedback.py": "ca865cbc360a9823677511916a473f4f878f64c6eeeab0e5683fac4d0bdc5541",
+    "simplevla/harness_v4/planner.py": "dc4062bc7925960ec6bb2cbf017d705d463e4a20fda79df619825ce25b102793",
+    "simplevla/harness_v4/__init__.py": "b2e2602c2812646b11b86931cf4c1665c13d03cd8ed3a42f20ff3b9325360690",
+    "simplevla/harness_v4/memory.py": "f13cbc0b279b4db4ac4aa635e7fa9ef76c92220bfcbf94792c031432139c65f3",
+    "simplevla/harness_v4/agent.py": "f9c4e59b6fafd8dd0e3ad4edf5a25d8a9ff66062789f0f6ab6fffb922f221f50",
+    "simplevla/harness_v4/rollout.py": "bb8346fead85f26c9e36c2b891a351b915a64fb530e25e274a0b6ba19e8c4047"
+  },
+  "scope": "source fingerprints of the frozen H1 handoff; RoboCasa uses a separate entrypoint",
+  "local_adaptations": {
+    "simplevla/harness_v4/feedback.py": "world coordinate frame and explicit VLA requested_steps; original LIBERO defaults preserved",
+    "simplevla/harness_v4/rollout.py": "unused by RoboCasa; retains release/a800 Codex entrypoint support"
+  }
+}

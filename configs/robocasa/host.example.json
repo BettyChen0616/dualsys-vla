@@ -1,0 +1,16 @@
+{
+  "python": "/path/to/envs/robocasa-rldx/bin/python",
+  "planner_python": "/path/to/envs/planner-vllm/bin/python",
+  "sam_python": "/path/to/envs/rpent/bin/python",
+  "planner_model": "/path/to/models/Qwen3.8-27B",
+  "sam_checkpoint": "/path/to/models/sam3/sam3.pt",
+  "rldx_checkpoint": "/path/to/ckpt/models/rldx-1-ft-rc365",
+  "hf_cache": "/path/to/ckpt/models/rldx-support-cache",
+  "assets": "/path/to/data/robocasa365/assets",
+  "run": "/path/to/runs/robocasa365-h1-qwen27-rldx-500",
+  "report": "/path/to/report/robocasa365",
+  "planner_port": 19800,
+  "sam_port": 19814,
+  "vla_port": 19821,
+  "planner_memory_utilization": 0.5
+}

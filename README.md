@@ -1,5 +1,8 @@
 # DualsysVLA
 
+**当前分支 `robocasa-a800`：Qwen27 + H1 四工具 + Harness-VLA RLDX-1，RoboCasa365 Target50 采集。**
+部署、四工具适配、外部任务提示词、500 条采集契约及续跑见 **[RoboCasa A800 手册](docs/robocasa_a800.md)**。下文保留基础 A800 的 LIBERO SFT/RL 说明；RoboCasa 使用独立环境和入口。
+
 冻结官方 **π0.5**，通过 Qwen3.5 planner 的 SFT / GRPO 学习工具选择、VLA 指令语言与粒度、恢复和停止时机。当前正式协议为 **H1**，运行在重构后的 `simplevla/harness_v4/` 框架；`harness-version=4` 不表示使用 H4 prompt。
 
 **当前分支：`release/a800`，默认配置：4×A800 / Qwen3.5-4B。** 更新时间：2026-12-14（北京时间）。

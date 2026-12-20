@@ -29,3 +29,6 @@ __pycache__/
 *.egg-info/
 
 /.swanlab/
+
+/third_party/
+/configs/robocasa/host.local.json

@@ -10,7 +10,7 @@ def receipt(call_id, tool, arguments, before, after, outcome, hz, wall_s=0.0):
     left, right = np.asarray(before["eef_xyz_m"]), np.asarray(after["eef_xyz_m"])
     delta = right - left
     grip0, grip1 = before.get("gripper_opening_m"), after.get("gripper_opening_m")
-    state = {"frame": "table", "eef_xyz_m": after["eef_xyz_m"],
+    state = {"frame": after.get("frame", "table"), "eef_xyz_m": after["eef_xyz_m"],
              "eef_quat_xyzw": after.get("eef_quat_xyzw"),
              "gripper_opening_m": grip1, "gripper_qpos": after.get("gripper_qpos"),
              "gripper_measurement": "finger_joint_separation" if grip1 is not None else None}
@@ -18,6 +18,7 @@ def receipt(call_id, tool, arguments, before, after, outcome, hz, wall_s=0.0):
     requested = arguments.get("step") if tool == "vla" else (None if tool == "move_to" else 0)
     if tool == "vla" and "duration_s" in arguments:
         requested = math.ceil(arguments["duration_s"] * hz / 5) * 5
+        requested = outcome.get("data", {}).get("requested_steps", requested)
     return {
         "schema_version": "receipt.v1", "call_id": call_id, "tool": tool,
         "status": outcome["status"], "code": outcome["code"],

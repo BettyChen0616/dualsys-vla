@@ -1,0 +1,731 @@
+{
+  "source_code_revision": "ef70215467cf3acc7f71e9fc89914d8e707d338d",
+  "source_memory_revision": "d8c25a7f50eb77ecb2b5f2a5b595141c9245b439",
+  "original_task_audits": 43,
+  "original_task_markdown": 16,
+  "benchmark_description_fallback_tasks": [
+    "HeatKebabSandwich",
+    "PanTransfer",
+    "PortionHotDogs",
+    "SeparateFreezerRack",
+    "WaffleReheat",
+    "WashFruitColander",
+    "WeighIngredients"
+  ],
+  "task_sources": {
+    "CloseBlenderLid": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/CloseBlenderLid_s0.json",
+          "sha256": "8bd5ba27d82d905453dc48be32423e2d922cf0aa76bf24704f5b605fe055296a"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "CloseFridge": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/CloseFridge_s0.json",
+          "sha256": "c02759cd21c55bc20a156fb239f0d1f316483d8f1e15ab0a6ac7976e3063a5d6"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "CloseToasterOvenDoor": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/CloseToasterOvenDoor_s0.json",
+          "sha256": "edb481d026c2eefebbc1b9bdd8e1ab0c4012270173aabff90f367a4755ecbac4"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "CoffeeSetupMug": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/CoffeeSetupMug_s0.json",
+          "sha256": "e9f7ae7c05f349f95fd27693b11ad7bd24e69735cc7118435cdb1e3b251060ad"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "NavigateKitchen": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/NavigateKitchen_s0.json",
+          "sha256": "c2e9cc8fdd71b9b468096f21d7c6c45b1e3ff0dacfd671a5c3d65b6e8e5da8e6"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "OpenCabinet": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/OpenCabinet_s0.json",
+          "sha256": "379b328c2fe4314ba7aaa2ce6aa66f26f86b869c614ab28f8b99fe158a2d8e05"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "OpenDrawer": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/OpenDrawer_s0.json",
+          "sha256": "ecc5f21a27518104eeb34441f3d91d5b5e516858b6747cfb1d279ca4de669a48"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "OpenStandMixerHead": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/OpenStandMixerHead_s0.json",
+          "sha256": "b72aae785daba9afb80b4b7d4721574e91a166737f3170b72ef8a95a395aec38"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PickPlaceCounterToCabinet": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PickPlaceCounterToCabinet_s0.json",
+          "sha256": "caf4cdb581f895b415f1a87a05c0324f31286224119cb4924bff7934c44b857b"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PickPlaceCounterToStove": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PickPlaceCounterToStove_s0.json",
+          "sha256": "988f2f6a4418f61306791c6666e8be6a258be6a5780443f338e1b4d3d38a2468"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PickPlaceDrawerToCounter": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PickPlaceDrawerToCounter_s0.json",
+          "sha256": "32a8c19683e311552e29abff621bb7db0495efabf3ebeee21ec50e4943ee9e4e"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PickPlaceSinkToCounter": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PickPlaceSinkToCounter_s0.json",
+          "sha256": "71fde2107bd2379e62d963563bc7e9e8f19091b51fb5362d9f4c27d909c4c203"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PickPlaceToasterToCounter": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PickPlaceToasterToCounter_s0.json",
+          "sha256": "bd444b991aef92469d76f6e58eab7436bff0945809fecaedf43eb9b86b44b460"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "SlideDishwasherRack": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/SlideDishwasherRack_s0.json",
+          "sha256": "3fea84ff67ba0ff85d5caf7a82dea5960ca56609719d632bda24fa9e585f29b2"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "TurnOffStove": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/TurnOffStove_s0.json",
+          "sha256": "15f066e28ba738e05ceb3c98286c169f3bbc2f4814d134a495f9ab7a6bcf8a87"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "TurnOnElectricKettle": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/TurnOnElectricKettle_s0.json",
+          "sha256": "81218fd59389def3296f785de16aa3049178ed501b70749a02320122cc1910d2"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "TurnOnMicrowave": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/TurnOnMicrowave_s0.json",
+          "sha256": "7b0b8dcb7b8fbf3518d20082085011bde2a872c2e5cc4180bbe7f2b42fff00cd"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "TurnOnSinkFaucet": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/TurnOnSinkFaucet_s0.json",
+          "sha256": "22e255cb791bbad127902c8a8a1e7da408aef4a8ccd9961fe9eb46719b42f5c6"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "ScrubCuttingBoard": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/ScrubCuttingBoard_s0.json",
+          "sha256": "f319720840eb233a184995c5b5cfba37557a26a31f725844e29d66e268f0e017"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/ScrubCuttingBoard.md",
+          "sha256": "90116b77d100eca30fdf2b77c5f08ca895ea933076224fc0f35133dff60190f2"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "StackBowlsCabinet": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/StackBowlsCabinet_s0.json",
+          "sha256": "d6e1a7dba2ed51b6f4d67fb11a857f1bc50404595764857b577a15ac86cf4940"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/StackBowlsCabinet.md",
+          "sha256": "734464b42f1ab20d3f2fd03d2b989412342e1c490958b6567f1f5c010b19c4a7"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "WashLettuce": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/WashLettuce_s0.json",
+          "sha256": "8e94e82ee8d99a847f46aeea6c5454d99bdb40dece9033691a03e23a4d224031"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/WashLettuce.md",
+          "sha256": "fc05d0cfc8750d63d65b720e2fcc6c35605dffd86d5363f5cf5e4ada83e8c3b5"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "RinseSinkBasin": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/RinseSinkBasin_s0.json",
+          "sha256": "0e7c449f5fd0bcf181231afcdba2791b6d730da0659aaeedd7ae6c62a9604835"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/RinseSinkBasin.md",
+          "sha256": "a258d4c97685021ad237841f3cf0414b83b2729fe4d0c479627a0550b2c4472a"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PreSoakPan": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PreSoakPan_s0.json",
+          "sha256": "2cae92e75f854a912b09d70bad761cf2cbe60606005874c64e013c2f9b4b2ee8"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PreSoakPan.md",
+          "sha256": "e281dfed719a5312c939b0f6de3cee64404f6f7a2f514aaca1a818f8d7c3fb50"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "StirVegetables": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/StirVegetables_s0.json",
+          "sha256": "6724d56e36fb1e50610e3eaef283970b77bcbbaccafa96a3a1593edb10d6e0f0"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/StirVegetables.md",
+          "sha256": "79d520d2d697fd272fba2cc55ac8899c5981eb4b3dda8a44ad243f1897275a11"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "LoadDishwasher": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/LoadDishwasher_s0.json",
+          "sha256": "7a1da5f9a5a3034770591d28811200eb842c3bc1098329040a1dd70ac029f114"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/LoadDishwasher.md",
+          "sha256": "3e9da944dfe70f7dc91cef4957d1a3ed5d31ac1f0f23b1c4612437aa598b172a"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "SteamInMicrowave": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/SteamInMicrowave_s0.json",
+          "sha256": "4e573946d06865525b46b5f78e4fb9c82435a1da53f44227300038eb78b7a342"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/SteamInMicrowave.md",
+          "sha256": "24ee592caae1434cdbe7218000cac3ea1b415c85a8e48320879f4f4e682cc085"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "SetUpCuttingStation": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/SetUpCuttingStation_s0.json",
+          "sha256": "d50fd6d8c878a52b482c6c9d0cde0aaf1c19187f003f4fb6a5c55e24245062ca"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/SetUpCuttingStation.md",
+          "sha256": "c9284fb91b1894a4f7fddc75d2705223c931effee6d66a7d6648272210d19111"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "GetToastedBread": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/GetToastedBread_s0.json",
+          "sha256": "7c6252067d9d0539ab261ab8f3fc81dffe55f5b47e80edc6a92d31a1c1d6fa26"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/GetToastedBread.md",
+          "sha256": "5c3a66b13bfe77d044dfa347995c95b5fb8c8204dd4891da2892984eb03cd0ff"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "DeliverStraw": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/DeliverStraw_s0.json",
+          "sha256": "2a75f594c395d49bc37db20c58be1dc497e86471ffbecb9a073c5110cb439592"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/DeliverStraw.md",
+          "sha256": "8795e70c61619fa96d2c23d98812df0e021ea395ad92fc071150b6b219800162"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "KettleBoiling": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/KettleBoiling_s0.json",
+          "sha256": "7f451e240026440c981d1080550b01dc24dd7dfd0a70c2731907165ce2e334cc"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/KettleBoiling.md",
+          "sha256": "c3c552c2b303b78bd9b69275bb953fb2cae74b9c5318efab01ca3133dc290f99"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PrepareCoffee": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PrepareCoffee_s0.json",
+          "sha256": "c02e9532f3b99545212619faeaf8867e9d69a73497b7faf405fd96ae31d13efd"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PrepareCoffee.md",
+          "sha256": "766140a1902933ffbb20d9c304540b34bf29dc21d27192ec44767d3b6e2f2a2b"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "StoreLeftoversInBowl": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/StoreLeftoversInBowl_s0.json",
+          "sha256": "db835bc50bfbefb238046e5b3842ed689661ab710393789c57ba701bf46b0468"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/StoreLeftoversInBowl.md",
+          "sha256": "705ce38187e81e08eb41fec1ea647d4f0cc0d0aab6087f52ebabec0495b8dc09"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "SearingMeat": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/SearingMeat_s0.json",
+          "sha256": "579e27aec4b8edeef8b446ffeca9acc500fe8d150f4baa2c52f7df97a82872db"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/SearingMeat.md",
+          "sha256": "3519199e01091b188ac0a088c335c106eb0ac5d5fbd2d5ffd65310df019a09c1"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PackIdenticalLunches": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PackIdenticalLunches_s0.json",
+          "sha256": "dc47b30e891374b8375a5604e10af466ffb17b89192e9a40935f96673975e07f"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/PackIdenticalLunches.md",
+          "sha256": "e9ce8f98c884e40c4d4a4454ff9e181f90067018f34718fc89c67ed2a2d77fdc"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "ArrangeBreadBasket": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/ArrangeBreadBasket_s0.json",
+          "sha256": "fd9afca601bcec70e3ad728eee2ac91f568d0391175a6ec166f2157053da2b17"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "ArrangeTea": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/ArrangeTea_s0.json",
+          "sha256": "0db8abff3b3b65763322430ad1309bd1c38157d9afad5a6cd473f48d767b1c71"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "BreadSelection": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/BreadSelection_s0.json",
+          "sha256": "53855c60b4f3952505b457379ce3e171a338ca588e0b791ecef9a7868902219e"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "CategorizeCondiments": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/CategorizeCondiments_s0.json",
+          "sha256": "bdea7228aad3e8863578837c9384cd7d58c85100164b78527f63c6f2047b62d4"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "CuttingToolSelection": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/CuttingToolSelection_s0.json",
+          "sha256": "e04f6a114b8e72afc95127c618cc049cef28b2e18499e1e35cb4a5b2498f013a"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "GarnishPancake": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/GarnishPancake_s0.json",
+          "sha256": "3f9f85e23a4bb324891fa8a31831602db396727db7cd7cdd11d94477400e1d47"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "GatherTableware": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/GatherTableware_s0.json",
+          "sha256": "159b7704a764684b4133353c8ceb106119d44b1f920f986a01adf414c9b71928"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "HeatKebabSandwich": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/robocasa/robocasa/environments/kitchen/composite/preparing_sandwiches/heat_kebab_sandwich.py",
+          "sha256": "59564f9b37b6d13e2dfb5cc51089c7ba43c699881624d3cbc513a09b9383600c"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "MakeIceLemonade": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/MakeIceLemonade_s0.json",
+          "sha256": "a8d640eb67969f857d3a57aecc4876f771665706f267ec20e2d630b49723b11b"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PanTransfer": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/robocasa/robocasa/environments/kitchen/composite/serving_food/pan_transfer.py",
+          "sha256": "9891bf069abf843254b55025fc45d0d2ce5164ddaf05664a122f878e5540a625"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "PortionHotDogs": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/robocasa/robocasa/environments/kitchen/composite/portioning_meals/portion_hot_dogs.py",
+          "sha256": "4394e75eba84c53c042b17d53ca6828dfab512192cff085d90de34b842b7e088"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "RecycleBottlesByType": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/task_only/RecycleBottlesByType_s0.json",
+          "sha256": "5b3c1563f34cc9d65d17400949d9b781fe6919bf04669d6f5c016457c346c556"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "SeparateFreezerRack": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/robocasa/robocasa/environments/kitchen/composite/managing_freezer_space/separate_freezer_rack.py",
+          "sha256": "7a03f4457886050dee4bb2c9d33b7002860d05ff1f65cc58e4e6ec3830514c04"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "WaffleReheat": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/robocasa/robocasa/environments/kitchen/composite/reheating_food/waffle_reheat.py",
+          "sha256": "2d3d593468b97b32133e1b0f2edc7590747d1e2aed4b98afd4c9ac82aae81bfe"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "WashFruitColander": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/robocasa/robocasa/environments/kitchen/composite/washing_fruits_and_vegetables/wash_fruit_colander.py",
+          "sha256": "e4633c9122f77cdce8f5a3dae2f62ddee86cb79d9c44186c9139f439627013c9"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    },
+    "WeighIngredients": {
+      "sources": [
+        {
+          "path": "third_party/rpent_hvla_memory/robocasa/global/GLOBAL_MEMORY.md",
+          "sha256": "6618788d29078dac9cd5fdff749708a1cdbc338cc6cddbc76fc0e54acc730e56"
+        },
+        {
+          "path": "third_party/robocasa/robocasa/environments/kitchen/composite/measuring_ingredients/weigh_ingredients.py",
+          "sha256": "13a79145f95cb9361ff4c721aac10f85d37ce35417d0ca1b1cae04f80ec2c13f"
+        }
+      ],
+      "adaptation": "manual semantic summary using four H1 tools; current RGB and live task override prior; no seed coordinates or private predicates"
+    }
+  }
+}
