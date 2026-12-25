@@ -24,7 +24,8 @@ def main():
     ev=dict(s['evaluation_settings'])
     host=dict(s['robocasa_host'],planner_model=str(checkpoint),planner_gpus=[0],sam_gpu=1,vla_gpu=1,
         planner_port=s['evaluation_ports'][0],sam_port=s['evaluation_ports'][1],vla_port=s['evaluation_ports'][2],
-        served_model_name='qwen35-4b-robocasa',max_num_seqs=32,planner_memory_utilization=.35,report=str(out))
+        served_model_name='qwen35-4b-robocasa',max_num_seqs=32,planner_memory_utilization=.35,report=str(out),
+        rldx_server_module='simplevla.robocasa.rl.rldx_server')
     ev.update(host=host,parallel=s['evaluation_parallel'],render_gpus=[2,3],baseline_label=label)
     settings=dict(out=str(run),validation=ev.pop('manifest'),evaluation=ev,stop_files=[str(run/'PAUSE_EVALUATION')])
     write_json(out/'settings.json',settings)

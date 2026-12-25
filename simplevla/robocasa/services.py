@@ -35,7 +35,7 @@ def commands(host):
                   "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder", "--default-chat-template-kwargs", '{"enable_thinking":false}',
                   "--disable-custom-all-reduce"], {"CUDA_VISIBLE_DEVICES": ','.join(map(str, host.get('planner_gpus', [6, 7]))), "VLLM_USE_FLASHINFER_SAMPLER": "0", "VLLM_ALLREDUCE_USE_FLASHINFER": "0"}),
         ("sam", [host["sam_python"], "-m", "simplevla.harness.sam_server", "--checkpoint", host["sam_checkpoint"], "--port", str(host["sam_port"])], {"CUDA_VISIBLE_DEVICES": str(host.get("sam_gpu",6))}),
-        ("rldx", [host["python"], "-m", "robots.robocasa.vla_server", "--model-path", host["rldx_checkpoint"],
+        ("rldx", [host["python"], "-m", host.get('rldx_server_module', 'robots.robocasa.vla_server'), "--model-path", host["rldx_checkpoint"],
                   "--host", "127.0.0.1", "--port", str(host["vla_port"])], {"CUDA_VISIBLE_DEVICES": str(host.get("vla_gpu",7))}),
     ]
 

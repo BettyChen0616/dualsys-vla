@@ -56,3 +56,14 @@ python -m simplevla.rl_verl.main   --run-id qwen35-4b-robocasa-rl446-30step-1225
 本次重新验证：真实 RoboCasa 2/4/6 图输入、四卡 FP32 更新、原生异步保存/精确恢复、BF16 导出、TP4/FSDP 概率对齐、更新后权重同步，以及真实 RoboCasa episode。独立算子与完整梯度 oracle 仅在实现、运行环境、四卡硬件及已有证据校验相同的情况下复用；不将复用标成重新实测。首次正式完整轮和在线断点恢复在记录中单独标为待验证。
 
 迁移到另一台机器需要重新生成路径配置和当前硬件验收；不能照搬本机 gates.json。冻结输入文件和模型需单独交接，不纳入 Git 权重存储。
+
+## 32 环境下的 RLDX RPC
+
+RL 和其边界评测使用 `simplevla.robocasa.rl.rldx_server`。它复用原版
+RLDX 推理、动作和 session 状态，只调整服务调度：固定的 modality 元信息不等待
+推理锁；预测、reset、会话回收按 FIFO 串行处理；回收会话不持有全局 session 锁
+等待 GPU；HTTP 待接入队列为 128。预测请求不做超时自动重发，以免重复改变状态。
+
+回归测试 `simplevla/robocasa/rl/test_rldx_rpc.py` 覆盖 32 路 HTTP 会话、元信息
+在推理/关闭排队时仍可响应、预测隔离、FIFO 顺序和会话过期。这些使用模拟 policy；
+真实 32-env 的完整 rollout/update/save 另由正式首轮验证，不混作算子正确性验收。

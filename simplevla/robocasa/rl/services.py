@@ -18,7 +18,7 @@ class RoboCasaServices(ToolServices):
         specs = [
             ('sam', [c.sam_python,'-u','-m','simplevla.harness.sam_server','--checkpoint',c.sam_checkpoint,
                      '--port',str(c.sam_port)], c.sam_gpu),
-            ('rldx',[c.env_python,'-u','-m','robots.robocasa.vla_server','--model-path',c.pi_checkpoint,
+            ('rldx',[c.env_python,'-u','-m','simplevla.robocasa.rl.rldx_server','--model-path',c.pi_checkpoint,
                      '--host','127.0.0.1','--port',str(c.pi_port)],c.pi_gpu)]
         try:
             for name,cmd,gpu in specs:
