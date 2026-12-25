@@ -6,6 +6,8 @@ from omegaconf import OmegaConf
 from .contracts import VERL_SHA, MANIFEST_SHA, digest
 from .deployment import HOST, PATHS, LOCATIONS
 
+ROBOCASA = LOCATIONS.get("benchmark") == "robocasa365"
+
 PROJECT=Path(__file__).resolve().parents[2]
 WORK=Path(LOCATIONS['checkpoints']).parent if LOCATIONS else PROJECT.parent.parent
 STORAGE=Path(LOCATIONS['storage']) if LOCATIONS else PROJECT.parent/'dualsys-storage'
@@ -17,7 +19,8 @@ def build(run_id,micro=None,total_steps=30,pi_gpu=0,sam_gpu=1,render_gpus=(2,3),
     if micro not in (1,2,4,8,16) or 64%micro:raise ValueError('micro must divide local mini=64')
     model=LOCATIONS['model'] if LOCATIONS else json.loads((WORK/'ckpt/retained_models.json').read_text())['retained_qwen_models']['qwen4b_sft_epoch10_best']
     manifest=Path(LOCATIONS['manifest']) if LOCATIONS else STORAGE/'runs/grpo30-gpu23-20261205-183400/manifest.tsv'
-    if digest(manifest)!=MANIFEST_SHA:raise ValueError('Training manifest changed')
+    expected_manifest = LOCATIONS['manifest_sha256'] if ROBOCASA else MANIFEST_SHA
+    if digest(manifest)!=expected_manifest:raise ValueError('Training manifest changed')
     if not run_id or '/' in run_id or run_id in ('.','..'):raise ValueError('Invalid run ID')
     with initialize_config_dir(config_dir=str(VERL/'verl/trainer/config'),version_base=None):
         c=compose(config_name='ppo_trainer')
@@ -150,6 +153,9 @@ def build(run_id,micro=None,total_steps=30,pi_gpu=0,sam_gpu=1,render_gpus=(2,3),
         # DP4 placement groups reserve 12 CPUs; 32 H1 actors plus the driver
         # need a larger logical pool or 13 environment slots stay pending.
         c.ray_kwargs.ray_init.num_cpus=48
+    if ROBOCASA:
+        from simplevla.robocasa.rl.configuration import configure
+        configure(c, LOCATIONS)
     if overrides:c=OmegaConf.merge(c,OmegaConf.from_dotlist(list(overrides)))
     validate(c)
     return c
@@ -168,7 +174,10 @@ def validate(c):
        s.pi_gpu in s.gpus,s.sam_gpu in s.gpus,all(x in s.gpus for x in s.render_gpus),
        26*c.trainer.total_epochs>=c.trainer.total_training_steps]
     if not all(checks):raise ValueError('Override violates the four-GPU correctness contract')
-    if PATHS:
+    if ROBOCASA:
+        from simplevla.robocasa.rl.configuration import validate as validate_robocasa
+        validate_robocasa(c)
+    if PATHS and not ROBOCASA:
         total = c.trainer.total_training_steps
         if (c.trainer.save_freq != 1 or s.inference_save_freq != 5 or
                 list(s.evaluation_steps) != sorted(set(range(5, total+1, 5)) | {total}) or

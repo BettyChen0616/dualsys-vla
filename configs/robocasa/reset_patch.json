@@ -1,0 +1,7 @@
+{
+  "patch": "configs/robocasa/patches/counter-deterministic.patch",
+  "patch_sha256": "a37360f30ec106f414aa8549d1ed68deb538d436fc36f3ea893dc38ee30a0cc3",
+  "file": "robocasa/models/fixtures/counter.py",
+  "sha256": "cc72124e9d05b39f0f50617c9f94ed5abe73ab6205636eb42ea367dfda521a74",
+  "reason": "Preserve geometry order when deduplicating, matching frozen pass@4 and evaluation reset hashes"
+}

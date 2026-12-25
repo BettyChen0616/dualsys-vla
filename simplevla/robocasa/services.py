@@ -29,14 +29,14 @@ def stop_owned(process):
 def commands(host):
     return [
         ("qwen", [host["planner_python"], "-m", "vllm.entrypoints.openai.api_server", "--model", host["planner_model"],
-                  "--served-model-name", "qwen3.8-27b", "--host", "127.0.0.1", "--port", str(host["planner_port"]),
-                  "--dtype", "bfloat16", "--tensor-parallel-size", "2", "--gpu-memory-utilization", str(host["planner_memory_utilization"]),
-                  "--max-model-len", "16384", "--max-num-seqs", "16", "--limit-mm-per-prompt", '{"image":6,"video":0}',
+                  "--served-model-name", host.get('served_model_name', 'qwen3.8-27b'), "--host", "127.0.0.1", "--port", str(host["planner_port"]),
+                  "--dtype", "bfloat16", "--tensor-parallel-size", str(len(host.get('planner_gpus', [6, 7]))), "--gpu-memory-utilization", str(host["planner_memory_utilization"]),
+                  "--max-model-len", "16384", "--max-num-seqs", str(host.get('max_num_seqs', 16)), "--limit-mm-per-prompt", '{"image":6,"video":0}',
                   "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder", "--default-chat-template-kwargs", '{"enable_thinking":false}',
-                  "--disable-custom-all-reduce"], {"CUDA_VISIBLE_DEVICES": "6,7", "VLLM_USE_FLASHINFER_SAMPLER": "0", "VLLM_ALLREDUCE_USE_FLASHINFER": "0"}),
-        ("sam", [host["sam_python"], "-m", "simplevla.harness.sam_server", "--checkpoint", host["sam_checkpoint"], "--port", str(host["sam_port"])], {"CUDA_VISIBLE_DEVICES": "6"}),
+                  "--disable-custom-all-reduce"], {"CUDA_VISIBLE_DEVICES": ','.join(map(str, host.get('planner_gpus', [6, 7]))), "VLLM_USE_FLASHINFER_SAMPLER": "0", "VLLM_ALLREDUCE_USE_FLASHINFER": "0"}),
+        ("sam", [host["sam_python"], "-m", "simplevla.harness.sam_server", "--checkpoint", host["sam_checkpoint"], "--port", str(host["sam_port"])], {"CUDA_VISIBLE_DEVICES": str(host.get("sam_gpu",6))}),
         ("rldx", [host["python"], "-m", "robots.robocasa.vla_server", "--model-path", host["rldx_checkpoint"],
-                  "--host", "127.0.0.1", "--port", str(host["vla_port"])], {"CUDA_VISIBLE_DEVICES": "7"}),
+                  "--host", "127.0.0.1", "--port", str(host["vla_port"])], {"CUDA_VISIBLE_DEVICES": str(host.get("vla_gpu",7))}),
     ]
 
 

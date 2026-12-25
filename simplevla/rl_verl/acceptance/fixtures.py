@@ -14,6 +14,9 @@ SOURCE=Path(LOCATIONS['fixture_source']) if LOCATIONS else Path('/data/gaosy0/ju
 SFT_FIXTURES = bool(HOST or LOCATIONS.get('fixture_format') == 'sft')
 
 def load(processor):
+    if LOCATIONS.get('benchmark') == 'robocasa365':
+        from simplevla.robocasa.rl.fixtures import load as load_robocasa
+        return load_robocasa(processor, SOURCE)
     original=[json.loads(line) for line in SOURCE.read_text().splitlines()]
     rows=[]
     for count in (2,4,6):

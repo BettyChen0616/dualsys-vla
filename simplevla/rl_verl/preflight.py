@@ -16,6 +16,10 @@ def source_fingerprint():
     if HOST or PATHS:
         paths += [PROJECT/'simplevla/rl/services.py']
         paths += sorted((PROJECT/'simplevla/eval').glob('*.py'))
+    from .deployment import LOCATIONS
+    if LOCATIONS.get('benchmark') == 'robocasa365':
+        paths += sorted(p for p in (PROJECT/'simplevla/robocasa').rglob('*') if p.suffix in ('.py','.txt'))
+        paths += sorted((PROJECT/'configs/robocasa').glob('*.json'))
     changed=subprocess.check_output(['git','-C',str(VERL),'diff','--binary'])
     h=hashlib.sha256(changed)
     for p in paths:h.update(str(p.relative_to(PROJECT)).encode());h.update(p.read_bytes())
@@ -82,6 +86,9 @@ def preflight(c,out,reuse_existing_infra=False):
     acceptance=out/'acceptance/gates.json'
     gates=json.loads(acceptance.read_text()) if acceptance.exists() else {}
     qualified = all(gates.get(k)=='passed' for k in ['G1','G2','G3','G4'])
+    if c.simplevla.get('benchmark') == 'robocasa365':
+        from simplevla.robocasa.rl.acceptance import verify_gates
+        qualified = verify_gates(c, gates)
     if reuse_existing_infra:
         qualified = qualified or (
             c.simplevla.get('deployment') == 'a800-2b-round2-gpu0123' and

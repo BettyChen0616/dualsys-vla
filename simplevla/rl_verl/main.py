@@ -53,7 +53,7 @@ def main():
             require_idle(gpus=tuple(c.simplevla.gpus))
         from .preflight import preflight
         preflight(c,out,reuse_existing_infra=args.reuse_established_a800_infra)
-    if PATHS and args.total_steps == 30 and args.batch_size == 32 and args.rollout_n == 8:
+    if PATHS and c.simplevla.get('benchmark') != 'robocasa365' and args.total_steps == 30 and args.batch_size == 32 and args.rollout_n == 8:
         from .continuation.schedule import build_schedule, check_historical_schedule
         schedule = build_schedule(c, preview=True)
         print('Historical A800 schedule SHA256', check_historical_schedule(schedule))

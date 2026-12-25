@@ -49,7 +49,11 @@ class H1RolloutManager(AgentLoopManager):
                 completed+=1
                 write_json(root/'progress.json',dict(completed=completed,total=len(prompts),active=active,peak=peak))
                 print(f'[H1 rollout] step={step} completed={completed}/{len(prompts)} active={active}',flush=True)
-        services=ToolServices(self.config.simplevla,root/'services')
+        service_class = ToolServices
+        if self.config.simplevla.get('benchmark') == 'robocasa365':
+            from simplevla.robocasa.rl.services import RoboCasaServices
+            service_class = RoboCasaServices
+        services=service_class(self.config.simplevla,root/'services')
         tasks=[]
         try:
             await asyncio.to_thread(services.start)

@@ -25,10 +25,11 @@ def main(argv=None):
     p.add_argument("--sam-url", default="http://127.0.0.1:19814")
     p.add_argument("--vla-url", default="http://127.0.0.1:19821")
     p.add_argument("--model", default="qwen3.8-27b")
-    p.add_argument("--max-turns", type=int, default=100)
+    p.add_argument("--max-turns", type=int, default=20)
     p.add_argument("--max-steps", type=int, default=20000)
     p.add_argument("--episode-seconds", type=float)
     p.add_argument("--planner-timeout", type=float, default=120)
+    p.add_argument("--expected-initial-state-sha256")
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--probe", action="store_true", help="exercise SAM, release and RLDX on a non-collection seed")
     args = p.parse_args(argv)
@@ -40,11 +41,13 @@ def main(argv=None):
     activate()
     os.environ.pop("CUDA_VISIBLE_DEVICES", None)
     os.environ.pop("RLDX_RESET_SEED", None)
-    os.environ["MUJOCO_EGL_DEVICE_ID"] = str(args.render_gpu)
     os.environ.setdefault("MUJOCO_GL", "egl")
     os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
-    from rpent.utils.egl import configure_egl_device
-    configure_egl_device(args.render_gpu)
+    from rpent.utils.egl import cuda_to_egl_map
+    egl_devices = cuda_to_egl_map()
+    if args.render_gpu not in egl_devices:
+        raise RuntimeError(f"No NVIDIA EGL device for GPU {args.render_gpu}: {egl_devices}")
+    os.environ["MUJOCO_EGL_DEVICE_ID"] = str(egl_devices[args.render_gpu])
     from simplevla.harness_v4.agent import Agent
     from .planner import RoboCasaPlanner, tool_schemas
     from .prompts import system_prompt, task_prompt, RoboCasaMemory
@@ -53,6 +56,7 @@ def main(argv=None):
     config = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
     config.update(framework_version=4, protocol_version=1, quality_policy="optional_decision_v1",
                   scene_seed_source="cli_seed_identity", use_reset_seed_override=False,
+                  render_backend="egl", egl_device_id=egl_devices[args.render_gpu],
                   coordinate_frame="world", enable_thinking=False, temperature=0,
                   vla_instruction_policy="harness_vla_full_live_task", vla_action_steps_per_chunk=8,
                   rldx_sources=load(ROOT / "configs/robocasa/dependencies.lock.json"),

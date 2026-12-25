@@ -28,6 +28,8 @@ def restore_verl(destination, profile):
     overlay = ROOT/'third_party/verl_a800/async-checkpoint.patch'
     if profile == 'a800':
         assert sha(overlay) == lock['a800_async_patch_sha256'], 'A800 async checkpoint patch mismatch'
+        optimizer_overlay = ROOT/'third_party/verl_a800/optimizer-offload.patch'
+        assert sha(optimizer_overlay) == lock['a800_optimizer_patch_sha256'], 'A800 optimizer offload patch mismatch'
     if destination.exists():
         assert git('rev-parse', 'HEAD', cwd=destination) == lock['base_commit'], 'Unexpected verl base'
         manifest = ROOT/f'third_party/verl_{profile}/files.json'
@@ -35,6 +37,8 @@ def restore_verl(destination, profile):
         for name, record in json.loads(manifest.read_text()).items():
             if profile == 'a800' and name == 'verl/utils/checkpoint/fsdp_checkpoint_manager.py':
                 record['sha256'] = lock['a800_async_manager_sha256']
+            if profile == 'a800' and name == 'verl/utils/fsdp_utils.py':
+                record['sha256'] = lock['a800_optimizer_utils_sha256']
             path = destination/name
             content = os.readlink(path).encode() if path.is_symlink() else path.read_bytes()
             mode = '120000' if path.is_symlink() else '100755' if path.stat().st_mode & 0o111 else '100644'
@@ -49,6 +53,8 @@ def restore_verl(destination, profile):
     if profile == 'a800':
         git('apply', '--check', overlay, cwd=destination)
         git('apply', overlay, cwd=destination)
+        git('apply', '--check', optimizer_overlay, cwd=destination)
+        git('apply', optimizer_overlay, cwd=destination)
     restore_verl(destination, profile)
 
 

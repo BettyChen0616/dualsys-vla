@@ -53,7 +53,7 @@ def completed_evaluations(root, config):
         metrics = {'eval/step': step}
         expected_total = 0
         for name in names:
-            expected = {'libero160':160, 'pro800':800}[name]
+            expected = {'libero160':160, 'pro800':800, 'robocasa340':340}[name]
             row = data[name]
             count = row['successes']
             if (row['planned'] != expected or row['valid'] != expected
@@ -75,7 +75,8 @@ def write_results(root, identity, evaluations):
     training = {int(p.stem.split('-')[-1]):json.loads(p.read_text())['data']
                 for p in (root/'metrics').glob('step-*.json')}
     columns = ['run_id','swanlab_id','step','reward','entropy',
-               'libero160_successes','libero160_success_rate','pro800_successes','pro800_success_rate']
+               'libero160_successes','libero160_success_rate','pro800_successes','pro800_success_rate',
+               'robocasa340_successes','robocasa340_success_rate']
     stream = io.StringIO()
     writer = csv.DictWriter(stream, fieldnames=columns)
     writer.writeheader()
@@ -83,7 +84,7 @@ def write_results(root, identity, evaluations):
         data, ev = training.get(step, {}), evaluations.get(step, {})
         row = dict(run_id=root.name, swanlab_id=identity['id'], step=step,
                    reward=data.get('rollout/reward_mean'), entropy=data.get('actor/entropy'))
-        for name in ('libero160','pro800'):
+        for name in ('libero160','pro800','robocasa340'):
             for key in ('successes','success_rate'):
                 row[f'{name}_{key}'] = ev.get(f'eval/{name}/{key}')
         writer.writerow(row)

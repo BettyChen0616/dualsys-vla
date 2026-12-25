@@ -90,7 +90,9 @@ class ContinuationTrainer(H1Trainer):
                 # Native fit, native initialization and the probe already sleep vLLM.
                 # Sleep level 2 is not idempotent: a second call reads unmapped buffers.
                 write_json(out/'offload.json',self.actor_rollout_wg.set_actor_device('cpu'))
-                cmd=[c.simplevla.env_python,'-u','-m','simplevla.rl_verl.continuation.evaluation',
+                evaluation_module = ('simplevla.robocasa.rl.evaluate' if c.simplevla.get('benchmark') == 'robocasa365'
+                                     else 'simplevla.rl_verl.continuation.evaluation')
+                cmd=[c.simplevla.env_python,'-u','-m',evaluation_module,
                      '--run-id',c.simplevla.run_id,'--step',str(step)]
                 if smoke: cmd+=['--smoke']
                 env=os.environ.copy()

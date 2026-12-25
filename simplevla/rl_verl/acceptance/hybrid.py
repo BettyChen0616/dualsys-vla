@@ -28,6 +28,9 @@ class ProbeTrainer(H1Trainer):
         assert len(replicas)==1,len(replicas)
         self.checkpoint_manager.update_weights(0)
         self.actor_rollout_wg.set_actor_device('cpu')
+        if self.config.simplevla.get('benchmark') == 'robocasa365':
+            from simplevla.robocasa.rl.acceptance import online_smoke
+            online_smoke(self, out)
         rows=load(self.processor)
         worker=H1Worker(self.config,self.llm_server_manager.get_client(),0)
         async def sample():

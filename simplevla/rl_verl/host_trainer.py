@@ -67,7 +67,7 @@ class HostTrainer(H1Trainer):
 
     def _finish_boundary(self, folder):
         step = self.global_steps
-        if not export_due(step, self.total_training_steps): return
+        if not export_due(step, self.total_training_steps, getattr(self.config.simplevla, 'inference_save_freq', 5)): return
         if self.latest_only:
             # A crash between the durable native pointer and the HF pointer
             # must not strand a complete boundary checkpoint.
@@ -83,7 +83,10 @@ class HostTrainer(H1Trainer):
         report = json.loads(status.read_text()) if status.exists() else {}
         s = self.config.simplevla
         expected = s.get('final_evaluation_expected', s.evaluation_expected) if step == self.total_training_steps else s.evaluation_expected
-        if report.get('stage') == 'completed' and report.get('valid') == expected: return
+        complete = report.get('stage') == 'completed' and report.get('valid') == expected
+        if getattr(s, 'benchmark', None) == 'robocasa365':
+            complete = complete and report.get('checkpoint_update') == step and set(report.get('datasets',{})) == {'robocasa340'}
+        if complete: return
         self._evaluate_boundary(archive)
 
     def _load_checkpoint(self):

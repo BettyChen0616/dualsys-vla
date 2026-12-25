@@ -39,17 +39,25 @@ class H1Worker:
         directory=Path(job['out'])
         directory.parent.mkdir(parents=True,exist_ok=True)
         jobfile=directory.with_suffix('.job.json')
-        write_json(jobfile,{**job,'config':{'sam_url':cfg.sam_url,'pi_port':cfg.pi_port}})
+        job_config = {'sam_url':cfg.sam_url,'pi_port':cfg.pi_port}
+        if cfg.get('benchmark') == 'robocasa365':
+            job_config['vla_url'] = cfg.vla_url
+        write_json(jobfile,{**job,'config':job_config})
         env={**os.environ,'CUDA_VISIBLE_DEVICES':','.join(str(x) for x in cfg.gpus),
              'SIMPLEVLA_RENDER_GPU':str(cfg.render_gpus[self.slot%len(cfg.render_gpus)]),
              'LD_LIBRARY_PATH':os.pathsep.join(filter(None,(cfg.egl_library_path,os.environ.get('LD_LIBRARY_PATH')))),
              'MUJOCO_GL':'egl','PYOPENGL_PLATFORM':'egl','OMP_NUM_THREADS':'1',
              'MKL_NUM_THREADS':'1','OPENBLAS_NUM_THREADS':'1',
              'PYTHONPATH':os.pathsep.join((cfg.project_root,str(Path(cfg.project_root)/'rpent')))}
+        if cfg.get('benchmark') == 'robocasa365':
+            from simplevla.robocasa.configuration import environment
+            env = {**env, **environment(dict(cfg.robocasa_host)),
+                   'CUDA_VISIBLE_DEVICES':','.join(str(x) for x in cfg.gpus),
+                   'SIMPLEVLA_RENDER_GPU':str(cfg.render_gpus[self.slot%len(cfg.render_gpus)])}
         env.pop('MUJOCO_EGL_DEVICE_ID',None)
         decisions=[]
         with directory.with_suffix('.env.log').open('w') as log:
-            p=await asyncio.create_subprocess_exec(cfg.env_python,'-u','-m','simplevla.rl_verl.env_server',
+            p=await asyncio.create_subprocess_exec(cfg.env_python,'-u','-m',cfg.get('env_module','simplevla.rl_verl.env_server'),
                 '--job',str(jobfile),cwd=cfg.project_root,env=env,stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,stderr=log,start_new_session=True,limit=32<<20)
             self.active=p

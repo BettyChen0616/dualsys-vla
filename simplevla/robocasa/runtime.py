@@ -64,6 +64,9 @@ class Runtime:
         self.first_success_step = 0 if self.success else None
         self.last_success_step = self.first_success_step
         self.init_sha256 = hashlib.sha256(np.asarray(self.facade.env.sim.get_state().flatten()).tobytes()).hexdigest()
+        expected = getattr(args, "expected_initial_state_sha256", None)
+        if expected and self.init_sha256 != expected:
+            raise InfrastructureError(f"Initial state mismatch before policy: expected {expected}, got {self.init_sha256}")
         self.rpc.before_step, self.rpc.after_step = self.check_budget, self.after_step
         self.instruction, self.budget, self.split = self.task, self.max_steps, "target"
 
