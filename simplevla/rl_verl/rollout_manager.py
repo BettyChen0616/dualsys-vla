@@ -23,6 +23,11 @@ class H1RolloutManager(AgentLoopManager):
         n=self.config.actor_rollout_ref.rollout.n
         groups=self.config.data.train_batch_size
         if len(prompts)!=groups*n:raise ValueError(f'Expected {groups} complete rollout groups')
+        if step == 1 and self.config.simplevla.get('benchmark') == 'robocasa365':
+            from simplevla.robocasa.rl.recovery import recover_first_rollout
+            restored = recover_first_rollout(self.config, prompts, int(self.model_config.get('pad_token_id', 0) or 0))
+            if restored is not None:
+                return restored
         queue=asyncio.Queue()
         results=[None]*len(prompts)
         root=Path(self.config.simplevla.run_dir)/f'rollouts/step-{step:06d}'

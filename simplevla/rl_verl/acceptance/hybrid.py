@@ -94,9 +94,13 @@ class ProbeTrainer(H1Trainer):
 class Runner(TaskRunner):
     trainer_cls=ProbeTrainer
     def add_actor_rollout_worker(self,config):
-        self.role_worker_mapping[Role.ActorRollout]=ray.remote(PhaseWorker)
+        worker = PhaseWorker
+        if config.simplevla.get('benchmark') == 'robocasa365':
+            from simplevla.robocasa.rl.worker import RoboCasaWorker
+            worker = RoboCasaWorker
+        self.role_worker_mapping[Role.ActorRollout]=ray.remote(worker)
         self.mapping[Role.ActorRollout]='global_pool'
-        return PhaseWorker,RayWorkerGroup
+        return worker,RayWorkerGroup
 
 
 def main():

@@ -68,6 +68,8 @@ def main():
     if HOST or PATHS:
         from .host_trainer import HostTrainer as H1Trainer
         from .continuation.worker import ContinuationWorker as PhaseWorker
+    if c.simplevla.get('benchmark') == 'robocasa365':
+        from simplevla.robocasa.rl.worker import RoboCasaWorker as PhaseWorker
     class Runner(TaskRunner):
         trainer_cls=H1Trainer
         def add_actor_rollout_worker(self,config):

@@ -67,3 +67,25 @@ RLDX 推理、动作和 session 状态，只调整服务调度：固定的 modal
 回归测试 `simplevla/robocasa/rl/test_rldx_rpc.py` 覆盖 32 路 HTTP 会话、元信息
 在推理/关闭排队时仍可响应、预测隔离、FIFO 顺序和会话过期。这些使用模拟 policy；
 真实 32-env 的完整 rollout/update/save 另由正式首轮验证，不混作算子正确性验收。
+
+## 四卡权重同步
+
+训练与混合验收都使用 `simplevla.robocasa.rl.worker.RoboCasaWorker`。FSDP 更新
+结束后，四个 rank 分别把 Adam 状态迁到 CPU，等待复制完成并清空 CUDA 缓存。
+所有 rank 汇合后才允许 vLLM 同时在四张卡上唤醒权重。FP32 参数保留在 GPU
+用于原生内存同步，下一次更新前由原有阶段切换恢复 Adam。日志中的
+`[RoboCasa sync]` 给出清理前后的预留显存与唤醒前的空闲显存，单位为字节。
+
+## 首步更新中断
+
+常规续训从最新完整恢复点开始。只有尚未提交 step 1、起点权重不变且首轮采样
+已经完整结束时，才支持单独复用一次 policy 0 的采样结果。默认仍在线采样。
+复用需要在本次运行的验收记录中明确指定 `first_rollout_recovery`，包含同一
+run 的原始 attempt、配置与模型哈希、整批数据哈希和原始更新布局哈希。
+验收前应确认原始权重来源，使用相同的采样器逐项核对并保留原始文件。
+
+运行时逐条核对 32×8 组内身份、初态、生成种子、图像哈希、严格奖励以及
+token 和 logprob 的完整性，并对比每个小批次的行顺序及有效回复 token 数。
+任一检查失败即终止。旧策略概率、梯度和优化器更新均重新计算。
+`rollouts/step-000001/recovery.json` 记录复用来源及校验耗时，
+`rollout/reused_episodes` 标明复用数量。从 step 2 开始正常在线采样。
